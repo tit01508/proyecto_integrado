@@ -1,4 +1,6 @@
-# Prototipo Aceros AZA · Prototipo Django
+# proyecto_integrado
+
+Proyecto de Aceros AZA · Prototipo Django
 
 Prototipo académico para centralizar inspecciones de ángulo en producción. Implementa los flujos principales de los casos de uso: autenticación y permisos por rol, monitoreo del lote activo, captura simulada de inspecciones con evaluación por tolerancia, historial filtrable y exportable, trazabilidad, dashboard y administración de recetas, lotes y usuarios.
 
