@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
 from usuarios.models import Usuario
 from usuarios.views import admin_required, emitir_token_recuperacion, supervisor_required, usuario_required
-from .forms import InspeccionForm, LoteForm, RecetaForm, UsuarioForm
+from .forms import InspeccionEstadoForm, InspeccionForm, LoteForm, RecetaForm, UsuarioForm
 from .models import Batch, Evento, Inspeccion, Lote, Receta, RegistroAuditoria
 from .utils import auditoria, intervalo_turno, prefijo_receta, turno_actual
 
@@ -245,7 +245,7 @@ def dashboard(request):
 
 @usuario_required
 def historial(request):
-    qs=Inspeccion.objects.select_related('lote','receta','operador')
+    qs=Inspeccion.objects.select_related('lote','receta','operador','batch')
     codigo=request.GET.get('lote','').strip(); estado=request.GET.get('estado',''); receta=request.GET.get('receta','')
     desde=request.GET.get('desde',''); hasta=request.GET.get('hasta','')
     if request.es_operador:
@@ -279,33 +279,63 @@ def auditoria_lista(request):
     registros = RegistroAuditoria.objects.select_related('usuario')[:300]
     return render(request, 'contenido/auditoria.html', {'registros': registros})
 
-@admin_required
+@usuario_required
 def nueva_inspeccion(request):
-    form=InspeccionForm(request.POST or None)
-    if request.method=='POST' and form.is_valid():
-        lote=form.cleaned_data['lote']
-        receta=lote.receta if lote.receta and lote.receta.activa else None
-        if receta:
-            minimo=receta.limite_min; maximo=receta.limite_max
-            estado='aprobado' if minimo <= form.cleaned_data['angulo'] <= maximo else 'rechazado'
-        else:
-            minimo=maximo=None
-            estado='sin_receta'
+    form = InspeccionForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        lote = form.cleaned_data['lote']
+        receta = lote.receta if lote.receta and lote.receta.activa else None
+        if receta is None:
+            receta = Receta.objects.filter(activa=True).order_by('nombre').first()
+        minimo = receta.limite_min if receta else None
+        maximo = receta.limite_max if receta else None
+        estado = form.cleaned_data['estado']
         with transaction.atomic():
-            batch=_resolver_batch(lote,form.cleaned_data['batch'])
-            item=Inspeccion.objects.create(
-                lote=lote,batch=batch,receta=receta,operador=request.usuario,
-                angulo=form.cleaned_data['angulo'],limite_min=minimo,limite_max=maximo,
-                estado=estado,observacion=form.cleaned_data['observacion'],
+            batch = _resolver_batch(lote, form.cleaned_data['batch'])
+            item = Inspeccion.objects.create(
+                lote=lote, batch=batch, receta=receta, operador=request.usuario,
+                angulo=form.cleaned_data['angulo'], limite_min=minimo, limite_max=maximo,
+                estado=estado, observacion=form.cleaned_data['observacion'],
             )
             Evento.objects.create(
                 lote=item.lote, usuario=request.usuario,
-                descripcion=f'Inspección simulada {item.batch.numero} recibida: {item.estado}',
+                descripcion=f'Inspección {item.batch.numero} registrada: {item.estado}',
             )
-        if item.estado=='rechazado': messages.warning(request,f'Inspección rechazada: ángulo {item.angulo}° fuera de tolerancia.')
-        else: messages.success(request,'Inspección guardada correctamente.')
+        messages.success(request, f'Inspección guardada como {item.get_estado_display().lower()}.')
         return redirect('dashboard')
-    return render(request,'contenido/formulario.html',{'form':form,'titulo':'Simular inspección','volver':'dashboard'})
+    return render(request, 'contenido/formulario.html', {
+        'form': form, 'titulo': 'Registrar inspección', 'volver': 'dashboard',
+    })
+
+
+@usuario_required
+def inspeccion_cambiar_estado(request, pk):
+    inspeccion = get_object_or_404(
+        Inspeccion.objects.select_related('lote', 'batch', 'operador'), pk=pk,
+    )
+    if request.es_operador:
+        _, inicio_turno = turno_actual()
+        if inspeccion.fecha_hora < inicio_turno or inspeccion.fecha_hora > timezone.now():
+            return HttpResponseForbidden('Solo puedes cambiar inspecciones de tu turno actual.')
+
+    form = InspeccionEstadoForm(request.POST or None, initial={'estado': inspeccion.estado})
+    if request.method == 'POST' and form.is_valid():
+        estado_anterior = inspeccion.estado
+        inspeccion.estado = form.cleaned_data['estado']
+        if inspeccion.estado != estado_anterior:
+            with transaction.atomic():
+                inspeccion.save(update_fields=['estado'])
+                Evento.objects.create(
+                    lote=inspeccion.lote, usuario=request.usuario,
+                    descripcion=(f'Estado de inspección {inspeccion.batch.numero} cambiado '
+                                 f'de {estado_anterior} a {inspeccion.estado}'),
+                )
+        messages.success(request, 'Estado de inspección actualizado.')
+        return redirect('historial')
+    return render(request, 'contenido/formulario.html', {
+        'form': form, 'titulo': f'Cambiar estado · {inspeccion.lote.codigo} · {inspeccion.batch.numero}',
+        'volver': 'historial',
+    })
 
 @supervisor_required
 def trazabilidad(request):

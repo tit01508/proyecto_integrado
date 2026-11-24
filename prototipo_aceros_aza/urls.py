@@ -9,7 +9,7 @@ urlpatterns = [
     path('recuperar/', auth_views.recuperar_password, name='recuperar'),
     path('restablecer/<uidb64>/<token>/', auth_views.restablecer_password, name='restablecer'),
     path('dashboard/', views.dashboard, name='dashboard'), path('inspecciones/', views.historial, name='historial'),
-    path('inspecciones/nueva/', views.nueva_inspeccion, name='inspeccion_nueva'), path('inspecciones/exportar/', views.exportar, name='exportar'),
+    path('inspecciones/nueva/', views.nueva_inspeccion, name='inspeccion_nueva'), path('inspecciones/<int:pk>/estado/', views.inspeccion_cambiar_estado, name='inspeccion_cambiar_estado'), path('inspecciones/exportar/', views.exportar, name='exportar'),
     path('auditoria/', views.auditoria_lista, name='auditoria'),
     path('api/v1/inspecciones/', views.recibir_inspeccion_api, name='api_inspecciones'),
     path('trazabilidad/', views.trazabilidad, name='trazabilidad'),

@@ -11,7 +11,7 @@
       <h1>{% if es_operador %}Estado de línea{% else %}Dashboard{% endif %}</h1>
       <p>{% if es_operador %}Resultados del turno {{ turno_actual.nombre }}{% else %}Indicadores de calidad y producción{% endif %}</p>
     </div>
-    {% if request.es_admin %}<a class="analysis-primary" href="{% url 'inspeccion_nueva' %}">＋ Simular inspección</a>{% endif %}
+    {% if request.es_admin or request.es_operador %}<a class="analysis-primary" href="{% url 'inspeccion_nueva' %}">＋ {% if request.es_operador %}Registrar inspección{% else %}Simular inspección{% endif %}</a>{% endif %}
   </header>
 
   <form method="get" class="analysis-filters">

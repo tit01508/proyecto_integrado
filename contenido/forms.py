@@ -73,14 +73,39 @@ class LoteForm(StyleForm):
         return cleaned
 
 class InspeccionForm(forms.Form):
-    lote = forms.ModelChoiceField(queryset=Lote.objects.none(), label='Lote')
+    lote = forms.ModelChoiceField(queryset=Lote.objects.none(), label='Lote en curso')
+    receta_activa = forms.CharField(label='Receta activa', required=False, disabled=True)
+    tolerancia = forms.CharField(label='Tolerancia', required=False, disabled=True)
     batch = forms.CharField(max_length=50, required=False, label='Número de batch')
     angulo = forms.DecimalField(max_digits=8, decimal_places=3, label='Ángulo medido')
+    estado = forms.ChoiceField(
+        label='Estado de la inspección',
+        choices=[('', 'Selecciona el resultado'), ('aprobado', 'Aprobado'), ('rechazado', 'Rechazado')],
+    )
     observacion = forms.CharField(max_length=250, required=False, label='Observación', widget=forms.Textarea(attrs={'rows': 3}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['lote'].queryset = Lote.objects.filter(estado='en_curso').select_related('receta')
+        lotes = Lote.objects.filter(estado='en_curso').select_related('receta').order_by('-inicio')
+        self.fields['lote'].queryset = lotes
+        if not self.is_bound:
+            lote_inicial = lotes.first()
+            if lote_inicial:
+                self.initial.setdefault('lote', lote_inicial.pk)
+                lote_seleccionado = lote_inicial
+        else:
+            lote_id = self.data.get(self.add_prefix('lote'))
+            lote_seleccionado = lotes.filter(pk=lote_id).first() if lote_id else None
+
+        receta = None
+        if lote_seleccionado and lote_seleccionado.receta_id and lote_seleccionado.receta.activa:
+            receta = lote_seleccionado.receta
+        if receta is None:
+            receta = Receta.objects.filter(activa=True).order_by('nombre').first()
+        self.fields['receta_activa'].initial = receta.nombre if receta else 'No hay receta activa'
+        self.fields['tolerancia'].initial = (
+            f'{receta.limite_min}° — {receta.limite_max}°' if receta else '—'
+        )
         for field in self.fields.values():
             field.widget.attrs['class'] = 'input'
 
@@ -89,6 +114,15 @@ class InspeccionForm(forms.Form):
         if not 0 <= angulo <= 360:
             raise forms.ValidationError('El ángulo debe estar entre 0° y 360°.')
         return angulo
+
+
+class InspeccionEstadoForm(forms.Form):
+    estado = forms.ChoiceField(label='Estado de la inspección', choices=Inspeccion.ESTADOS)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'input'
 
 class UsuarioForm(forms.Form):
     nombre = forms.CharField(label='Nombre', max_length=150, widget=forms.TextInput(attrs={'class':'input'}))
