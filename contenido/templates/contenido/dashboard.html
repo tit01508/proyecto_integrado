@@ -70,8 +70,7 @@
     <div class="analysis-chart-wrap">
       <svg class="analysis-chart" viewBox="0 0 1000 270" preserveAspectRatio="none" role="img" aria-label="Gráfico de tendencia de ángulos de inspección">
         {% if tolerancia %}<rect class="tolerance-band" x="50" y="{{ tolerancia.y }}" width="900" height="{{ tolerancia.alto }}" rx="4"></rect>{% endif %}
-        <line class="chart-grid" x1="50" y1="30" x2="950" y2="30"></line><line class="chart-grid" x1="50" y1="77.5" x2="950" y2="77.5"></line><line class="chart-grid" x1="50" y1="125" x2="950" y2="125"></line><line class="chart-grid" x1="50" y1="172.5" x2="950" y2="172.5"></line><line class="chart-grid" x1="50" y1="220" x2="950" y2="220"></line>
-        <text class="chart-axis" x="5" y="34">360°</text><text class="chart-axis" x="5" y="81">270°</text><text class="chart-axis" x="5" y="129">180°</text><text class="chart-axis" x="12" y="176">90°</text><text class="chart-axis" x="20" y="224">0°</text>
+        {% for tick in eje_grafico %}<line class="chart-grid" x1="50" y1="{{ tick.y }}" x2="950" y2="{{ tick.y }}"></line><text class="chart-axis" x="5" y="{{ tick.y }}">{{ tick.valor }}°</text>{% endfor %}
         {% if puntos|length > 1 %}<polyline class="chart-line" points="{{ linea_puntos }}"></polyline>{% endif %}
         {% for p in puntos %}<circle class="chart-point" cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="{{ p.color }}"><title>{{ p.angulo }}° · {{ p.lote }} · {{ p.hora|date:'H:i:s' }}</title></circle>{% endfor %}
       </svg>

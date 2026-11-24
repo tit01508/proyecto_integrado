@@ -87,10 +87,43 @@ def dashboard(request):
     total_tendencia = qs_tendencia.count()
     tendencia = list(qs_tendencia.order_by('-fecha_hora')[:120])
     tendencia.reverse()
+    # Enfocar la escala del gráfico en los valores consultados. La escala fija
+    # de 0–360° hacía casi invisible una variación pequeña (por ejemplo 12–18°).
+    valores_grafico = [float(inspeccion.angulo) for inspeccion in tendencia]
+    limites_receta = None
+    receta_contexto = None
+    if receta_filtro:
+        receta_contexto = Receta.objects.filter(pk=receta_filtro).first()
+    if receta_contexto is None and lote_filtro:
+        lote_contexto = Lote.objects.select_related('receta').filter(pk=lote_filtro).first()
+        receta_contexto = lote_contexto.receta if lote_contexto else None
+    if receta_contexto:
+        limites_receta = (float(receta_contexto.limite_min), float(receta_contexto.limite_max))
+        valores_grafico.extend(limites_receta)
+    if valores_grafico:
+        minimo_grafico = max(0, min(valores_grafico))
+        maximo_grafico = min(360, max(valores_grafico))
+        rango = maximo_grafico - minimo_grafico
+        margen = max(rango * 0.15, 2)
+        minimo_grafico = max(0, minimo_grafico - margen)
+        maximo_grafico = min(360, maximo_grafico + margen)
+        if maximo_grafico - minimo_grafico < 10:
+            centro = (maximo_grafico + minimo_grafico) / 2
+            minimo_grafico = max(0, centro - 5)
+            maximo_grafico = min(360, centro + 5)
+    else:
+        minimo_grafico, maximo_grafico = 0, 360
+    amplitud_grafico = maximo_grafico - minimo_grafico or 1
+    eje_grafico = []
+    for indice in range(5):
+        valor = maximo_grafico - (amplitud_grafico * indice / 4)
+        y_eje = 30 + (190 * indice / 4)
+        eje_grafico.append({'y': f'{y_eje:.1f}', 'valor': f'{valor:.1f}'.rstrip('0').rstrip('.')})
+
     puntos = []
     for indice, inspeccion in enumerate(tendencia):
         x = 50 + (900 * indice / max(len(tendencia) - 1, 1))
-        y = 220 - (float(inspeccion.angulo) / 360 * 190)
+        y = 220 - ((float(inspeccion.angulo) - minimo_grafico) / amplitud_grafico * 190)
         color = {
             'aprobado': '#2478c5',
             'rechazado': '#c83e54',
@@ -104,19 +137,13 @@ def dashboard(request):
         })
     linea_puntos = ' '.join(f"{p['x']},{p['y']}" for p in puntos)
 
-    receta_contexto = None
-    if receta_filtro:
-        receta_contexto = Receta.objects.filter(pk=receta_filtro).first()
-    if receta_contexto is None and lote_filtro:
-        lote_contexto = Lote.objects.select_related('receta').filter(pk=lote_filtro).first()
-        receta_contexto = lote_contexto.receta if lote_contexto else None
     tolerancia = None
     if receta_contexto:
         tolerancia = {
             'min': receta_contexto.limite_min,
             'max': receta_contexto.limite_max,
-            'y': f"{220 - (float(receta_contexto.limite_max) / 360 * 190):.1f}",
-            'alto': f"{((float(receta_contexto.limite_max) - float(receta_contexto.limite_min)) / 360 * 190):.1f}",
+            'y': f"{220 - ((float(receta_contexto.limite_max) - minimo_grafico) / amplitud_grafico * 190):.1f}",
+            'alto': f"{((float(receta_contexto.limite_max) - float(receta_contexto.limite_min)) / amplitud_grafico * 190):.1f}",
         }
 
     recetas_produccion = []
@@ -208,6 +235,7 @@ def dashboard(request):
         'hora_inicio_grafico': puntos[0]['hora'] if puntos else None,
         'hora_fin_grafico': puntos[-1]['hora'] if puntos else None,
         'linea_puntos': linea_puntos,
+        'eje_grafico': eje_grafico,
         'tolerancia': tolerancia,
         'recetas_produccion': recetas_produccion,
         'turnos_produccion': turnos_produccion,
