@@ -1,0 +1,9 @@
+{% extends 'contenido/base.html' %}
+{% block title %}Auditoría · Aceros AZA{% endblock %}
+{% block section %}Auditoría{% endblock %}
+{% block content %}
+<div class="heading"><div><div class="eyebrow">Administración · Registro de cambios</div><h1>Auditoría</h1><p class="sub">Cambios recientes en usuarios, recetas y lotes. Se muestran hasta 300 registros.</p></div></div>
+<section class="card"><div class="tablewrap"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Entidad</th><th>ID</th><th>Acción</th><th>Antes</th><th>Después</th></tr></thead><tbody>
+{% for r in registros %}<tr><td>{{ r.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ r.usuario.nombre|default:'Sistema' }}</td><td>{{ r.entidad }}</td><td>{{ r.objeto_id|default:'—' }}</td><td>{{ r.accion }}</td><td>{{ r.valor_anterior|default:'—'|truncatechars:110 }}</td><td>{{ r.valor_nuevo|default:'—'|truncatechars:110 }}</td></tr>{% empty %}<tr><td colspan="7" class="empty">Todavía no se registran cambios administrativos.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

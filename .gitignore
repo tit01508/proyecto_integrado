@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.sqlite3
+.venv/
+.env*
+!.env.example
+staticfiles/
+datos_locales*.json
+aza_control_transfer.sql
+RECUPERADO_RESULTADOS_ANALISIS_SALIDA_ROLLO/

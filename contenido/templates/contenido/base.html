@@ -1,0 +1,48 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Aceros AZA · Monitoreo{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'contenido/app.css' %}?v=20261122">
+  {% block page_css %}{% endblock %}
+</head>
+<body>
+{% if request.path != '/login/' and request.path != '/recuperar/' and '/restablecer/' not in request.path %}
+<div class="shell">
+  <aside class="side" aria-label="Navegación principal">
+    <a href="{% url 'dashboard' %}" class="brand"><span class="brand-mark">A</span><span>Aceros AZA<small>Monitoreo y trazabilidad</small></span></a>
+    <div class="nav-label">Operación</div>
+    <a class="nav" href="{% url 'dashboard' %}"><span class="nav-icon">◉</span>Estado de línea</a>
+    <a class="nav" href="{% url 'historial' %}"><span class="nav-icon">▤</span>Inspecciones</a>
+    {% if request.es_supervisor or request.es_admin %}
+      <div class="nav-label">Calidad</div>
+      <a class="nav" href="{% url 'trazabilidad' %}"><span class="nav-icon">⌁</span>Trazabilidad</a>
+      <a class="nav" href="{% url 'exportar' %}"><span class="nav-icon">⇩</span>Exportar resultados</a>
+    {% endif %}
+    {% if request.es_admin %}
+      <div class="nav-label">Administración</div>
+      <a class="nav" href="{% url 'recetas' %}"><span class="nav-icon">◫</span>Recetas</a>
+      <a class="nav" href="{% url 'lotes' %}"><span class="nav-icon">▦</span>Lotes</a>
+      <a class="nav" href="{% url 'usuarios' %}"><span class="nav-icon">♙</span>Usuarios</a>
+      <a class="nav" href="{% url 'auditoria' %}"><span class="nav-icon">◷</span>Auditoría</a>
+    {% endif %}
+    <div class="side-foot">Sistema de inspección<small>Prototipo académico · AZA</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <span class="crumb">Trefilado <span aria-hidden="true">/</span> {% block section %}Operación{% endblock %}</span>
+      <div class="userchip"><span class="role-tag">{% if request.es_admin %}Administrador{% elif request.es_supervisor %}Supervisor{% else %}Operador{% endif %}</span><span>{{ request.usuario.nombre }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout" type="submit" style="border:0;background:none;cursor:pointer">Salir</button></form></div>
+    </header>
+    <div class="content">
+      {% for message in messages %}<div class="notice {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+</body>
+</html>

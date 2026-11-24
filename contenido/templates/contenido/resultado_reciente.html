@@ -1,0 +1,9 @@
+{% if ultimo_analisis %}
+<section class="card" style="margin:14px 0">
+  <div class="cardhead"><div><div class="eyebrow">Último lote analizado</div><h2>{{ ultimo_analisis.lote.codigo }}</h2></div><span class="badge {{ ultimo_analisis.estado }}">{{ ultimo_analisis.get_estado_display }}</span></div>
+  <p class="small">Batch {{ ultimo_analisis.batch.numero }} · {{ ultimo_analisis.fecha_hora|date:'d/m/Y H:i:s' }} · Ángulo {{ ultimo_analisis.angulo }}°</p>
+  <a target="_blank" rel="noopener" href="{% url 'resultado_imagen' ultimo_analisis.batch.numero %}">
+    <img src="{% url 'resultado_imagen' ultimo_analisis.batch.numero %}" alt="Resultado del análisis del lote {{ ultimo_analisis.lote.codigo }}" style="display:block;width:100%;max-height:360px;object-fit:contain;background:#000;border-radius:6px">
+  </a>
+</section>
+{% endif %}

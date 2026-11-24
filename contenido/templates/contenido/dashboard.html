@@ -1,0 +1,118 @@
+{% extends 'contenido/base.html' %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'contenido/dashboard.css' %}?v=20261122">{% endblock %}
+{% block title %}{% if request.es_operador %}Estado de línea{% else %}Dashboard de producción{% endif %} · Aceros AZA{% endblock %}
+{% block section %}{% if request.es_operador %}Estado de línea{% else %}Dashboard{% endif %}{% endblock %}
+{% block content %}
+<div class="line-dashboard">
+  <header class="analysis-heading">
+    <div>
+      <span class="analysis-eyebrow">Aceros AZA · Seguimiento de producción</span>
+      <h1>{% if es_operador %}Estado de línea{% else %}Dashboard{% endif %}</h1>
+      <p>{% if es_operador %}Resultados del turno {{ turno_actual.nombre }}{% else %}Indicadores de calidad y producción{% endif %}</p>
+    </div>
+    {% if request.es_admin %}<a class="analysis-primary" href="{% url 'inspeccion_nueva' %}">＋ Simular inspección</a>{% endif %}
+  </header>
+
+  <form method="get" class="analysis-filters">
+    <div class="analysis-field">
+      <label for="filtro-receta">Receta</label>
+      <select id="filtro-receta" name="receta">
+        <option value="">Todas</option>
+        {% for r in recetas_filtro %}<option value="{{ r.id }}" {% if receta_filtro == r.id|stringformat:'s' %}selected{% endif %}>{{ r.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="analysis-field">
+      <label for="filtro-lote">Lote</label>
+      <select id="filtro-lote" name="lote">
+        <option value="">Todos</option>
+        {% for l in lotes_filtro %}<option value="{{ l.id }}" {% if lote_filtro == l.id|stringformat:'s' %}selected{% endif %}>{{ l.codigo }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="analysis-field">
+      <label for="filtro-desde">Desde</label>
+      <input id="filtro-desde" name="desde" type="date" value="{{ desde_filtro }}">
+    </div>
+    <div class="analysis-field">
+      <label for="filtro-hasta">Hasta</label>
+      <input id="filtro-hasta" name="hasta" type="date" value="{{ hasta_filtro }}">
+    </div>
+    <div class="analysis-chart-filters">
+      <span>Mostrar tendencia:</span>
+      <input type="hidden" name="filtro_tendencia" value="1">
+      <label><input type="checkbox" name="mostrar_aprobados" value="1" {% if mostrar_aprobados %}checked{% endif %}> Aprobados</label>
+      <label><input type="checkbox" name="mostrar_rechazados" value="1" {% if mostrar_rechazados %}checked{% endif %}> Rechazados</label>
+    </div>
+    <button class="analysis-primary" type="submit">Filtrar</button>
+    <a class="analysis-secondary" href="{% url 'dashboard' %}">Limpiar</a>
+  </form>
+  {% if es_operador %}<div class="analysis-scope">Vista limitada al turno actual: {{ turno_actual.nombre }}.</div>{% endif %}
+
+  <section class="analysis-kpis" aria-label="Indicadores del periodo">
+    <article class="analysis-card"><span>Inspecciones</span><strong>{{ total }}</strong><small>En el periodo seleccionado</small></article>
+    <article class="analysis-card"><span class="blue-dot">Aprobadas</span><strong>{{ aprobadas_pct }}%</strong><small>{{ aprobadas }} registros</small></article>
+    <article class="analysis-card"><span class="red-dot">Rechazadas</span><strong>{{ rechazadas_pct }}%</strong><small>{{ rechazadas }} registros</small></article>
+    <article class="analysis-card"><span class="amber-dot">Sin receta</span><strong>{{ sin_receta_pct }}%</strong><small>{{ sin_receta }} registros</small></article>
+    <article class="analysis-card"><span>Ángulo promedio</span><strong>{% if promedio != None %}{{ promedio|floatformat:1 }}°{% else %}—{% endif %}</strong><small>Sobre las inspecciones del periodo</small></article>
+  </section>
+
+  <section class="analysis-card trend-card">
+    <div class="analysis-card-head">
+      <div><span class="analysis-eyebrow">Calidad</span><h2>Tendencia del ángulo</h2></div>
+      <span class="analysis-muted">Últimas {{ tendencia|length }} de {{ total_tendencia }} análisis</span>
+    </div>
+    <div class="analysis-legend">
+      <span><i class="blue-dot"></i>Dentro de tolerancia</span>
+      <span><i class="red-dot"></i>Rechazada</span>
+      {% if tolerancia %}<span><i class="band-key"></i>Banda de tolerancia · {{ tolerancia.min }}°–{{ tolerancia.max }}°</span>{% endif %}
+    </div>
+    {% if puntos %}
+    <div class="analysis-chart-wrap">
+      <svg class="analysis-chart" viewBox="0 0 1000 270" preserveAspectRatio="none" role="img" aria-label="Gráfico de tendencia de ángulos de inspección">
+        {% if tolerancia %}<rect class="tolerance-band" x="50" y="{{ tolerancia.y }}" width="900" height="{{ tolerancia.alto }}" rx="4"></rect>{% endif %}
+        <line class="chart-grid" x1="50" y1="30" x2="950" y2="30"></line><line class="chart-grid" x1="50" y1="77.5" x2="950" y2="77.5"></line><line class="chart-grid" x1="50" y1="125" x2="950" y2="125"></line><line class="chart-grid" x1="50" y1="172.5" x2="950" y2="172.5"></line><line class="chart-grid" x1="50" y1="220" x2="950" y2="220"></line>
+        <text class="chart-axis" x="5" y="34">360°</text><text class="chart-axis" x="5" y="81">270°</text><text class="chart-axis" x="5" y="129">180°</text><text class="chart-axis" x="12" y="176">90°</text><text class="chart-axis" x="20" y="224">0°</text>
+        {% if puntos|length > 1 %}<polyline class="chart-line" points="{{ linea_puntos }}"></polyline>{% endif %}
+        {% for p in puntos %}<circle class="chart-point" cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="{{ p.color }}"><title>{{ p.angulo }}° · {{ p.lote }} · {{ p.hora|date:'H:i:s' }}</title></circle>{% endfor %}
+      </svg>
+    </div>
+    <div class="chart-range"><span>{{ hora_inicio_grafico|date:'H:i' }}</span><span>{{ hora_fin_grafico|date:'H:i' }}</span></div>
+    {% else %}<div class="analysis-empty">No hay análisis aprobados o rechazados para los filtros y opciones seleccionados.</div>{% endif %}
+  </section>
+
+  <section class="analysis-breakdowns">
+    <article class="analysis-card">
+      <div class="analysis-card-head"><div><span class="analysis-eyebrow">Comparación</span><h2>Producción por receta</h2></div><span class="analysis-muted">{{ total }} inspecciones</span></div>
+      {% for fila in recetas_produccion %}
+      <div class="breakdown-row">
+        <div class="breakdown-label"><strong>{{ fila.nombre }}</strong><span>{{ fila.total }} · {{ fila.aprobadas_pct }}% aprobadas</span></div>
+        <div class="stacked-bar" aria-label="{{ fila.nombre }}: {{ fila.aprobadas }} aprobadas, {{ fila.rechazadas }} rechazadas">
+          <i class="bar-approved" style="width:{{ fila.aprobadas_pct }}%"></i><i class="bar-rejected" style="width:{{ fila.rechazadas_pct }}%"></i><i class="bar-no-recipe" style="width:{{ fila.sin_receta_pct }}%"></i>
+        </div>
+      </div>
+      {% empty %}<div class="analysis-empty">Sin producción para mostrar.</div>{% endfor %}
+      <div class="analysis-legend compact"><span><i class="blue-dot"></i>Aprobadas</span><span><i class="red-dot"></i>Rechazadas</span><span><i class="amber-dot"></i>Sin receta</span></div>
+    </article>
+
+    <article class="analysis-card">
+      <div class="analysis-card-head"><div><span class="analysis-eyebrow">Operación</span><h2>Producción por turno</h2></div><span class="analysis-muted">Horario local</span></div>
+      {% for fila in turnos_produccion %}
+      <div class="breakdown-row">
+        <div class="breakdown-label"><strong>{{ fila.nombre }} · {{ fila.horario }}</strong><span>{{ fila.total }} inspecciones · {{ fila.aprobadas_pct }}% aprobación</span></div>
+        <div class="stacked-bar"><i class="bar-approved" style="width:{{ fila.aprobadas_pct }}%"></i><i class="bar-rejected" style="width:{{ fila.rechazadas_pct }}%"></i><i class="bar-no-recipe" style="width:{{ fila.sin_receta_pct }}%"></i></div>
+      </div>
+      {% endfor %}
+    </article>
+  </section>
+
+  <section class="analysis-card">
+    <div class="analysis-card-head"><div><span class="analysis-eyebrow">Trazabilidad</span><h2>Resultado por lote</h2></div><span class="analysis-muted">Principales 10 lotes del filtro</span></div>
+    {% for fila in lotes_produccion %}
+    <div class="breakdown-row lot-row">
+      <div class="breakdown-label"><strong>{{ fila.nombre }}</strong><span>{{ fila.total }} inspecciones · {{ fila.aprobadas_pct }}% aprobación</span></div>
+      <div class="stacked-bar"><i class="bar-approved" style="width:{{ fila.aprobadas_pct }}%"></i><i class="bar-rejected" style="width:{{ fila.rechazadas_pct }}%"></i><i class="bar-no-recipe" style="width:{{ fila.sin_receta_pct }}%"></i></div>
+    </div>
+    {% empty %}<div class="analysis-empty">Sin lotes para mostrar.</div>{% endfor %}
+  </section>
+</div>
+{% endblock %}

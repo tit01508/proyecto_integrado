@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: aceros-aza-web
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn prototipo_aceros_aza.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /login/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: AZA_CAPTURE_TOKEN
+        generateValue: true

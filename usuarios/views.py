@@ -1,0 +1,214 @@
+import hashlib
+import logging
+import secrets
+from datetime import timedelta
+from functools import wraps
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.hashers import make_password
+from django.contrib.sessions.models import Session
+from django.core.mail import send_mail
+from django.http import HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.views.decorators.http import require_POST
+
+from .forms import LoginForm, RecuperarForm, RestablecerForm
+from .models import TokenRecuperacion, Usuario
+
+logger = logging.getLogger(__name__)
+
+
+def login_view(request):
+    admin_id = request.session.get('admin_id')
+    usuario_id = request.session.get('usuario_id')
+    usuario_sesion = Usuario.objects.select_related('perfil').filter(
+        pk=admin_id or usuario_id, activo=True
+    ).first() if (admin_id or usuario_id) else None
+    if usuario_sesion:
+        return redirect('dashboard')
+    request.session.pop('admin_id', None)
+    request.session.pop('usuario_id', None)
+
+    form = LoginForm(request.POST or None)
+    error = None
+    if request.method == 'POST' and form.is_valid():
+        usuario = Usuario.objects.select_related('perfil').filter(
+            email__iexact=form.cleaned_data['email']
+        ).first()
+        ahora = timezone.now()
+        bloqueado = usuario and usuario.bloqueado_hasta and usuario.bloqueado_hasta > ahora
+        if usuario and not bloqueado and usuario.check_password(form.cleaned_data['password']) and usuario.activo and usuario.perfil_id and not usuario.requiere_definir_password:
+            usuario.intentos_fallidos = 0
+            usuario.bloqueado_hasta = None
+            usuario.save(update_fields=['intentos_fallidos', 'bloqueado_hasta'])
+            request.session.cycle_key()
+            if usuario.es_admin:
+                request.session['admin_id'] = usuario.id
+                return redirect('dashboard')
+            request.session['usuario_id'] = usuario.id
+            return redirect('dashboard')
+        if usuario and not bloqueado:
+            usuario.intentos_fallidos += 1
+            campos = ['intentos_fallidos']
+            if usuario.intentos_fallidos >= 5:
+                usuario.intentos_fallidos = 0
+                usuario.bloqueado_hasta = ahora + timedelta(minutes=15)
+                campos.append('bloqueado_hasta')
+            usuario.save(update_fields=campos)
+        if usuario:
+            from contenido.models import RegistroAuditoria
+            RegistroAuditoria.objects.create(
+                usuario=usuario, entidad='sesion', objeto_id=str(usuario.pk),
+                accion='inicio_fallido', valor_nuevo='Credenciales inválidas o cuenta temporalmente bloqueada.',
+            )
+        error = 'Credenciales inválidas.'
+
+    return render(request, 'usuarios/login.html', {'form': form, 'error': error})
+
+
+@require_POST
+def logout_view(request):
+    request.session.flush()
+    return redirect('login')
+
+
+def emitir_token_recuperacion(usuario, request):
+    TokenRecuperacion.objects.filter(usuario=usuario, usado=False).update(usado=True)
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+    TokenRecuperacion.objects.create(
+        usuario=usuario,
+        token_hash=token_hash,
+        fecha_expiracion=timezone.now() + timedelta(minutes=30),
+    )
+    uid = urlsafe_base64_encode(force_bytes(usuario.pk))
+    url = request.build_absolute_uri(reverse('restablecer', kwargs={'uidb64': uid, 'token': token}))
+    send_mail(
+        'Acceso a Aceros AZA',
+        f'Usa este enlace para definir o restablecer tu contraseña. Vence en 30 minutos y sirve una sola vez:\n\n{url}',
+        settings.DEFAULT_FROM_EMAIL,
+        [usuario.email],
+        fail_silently=False,
+    )
+
+
+def recuperar_password(request):
+    form = RecuperarForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        usuario = Usuario.objects.filter(email__iexact=form.cleaned_data['email'], activo=True).first()
+        if usuario:
+            try:
+                emitir_token_recuperacion(usuario, request)
+            except Exception:
+                logger.exception('No se pudo enviar el enlace de recuperación de cuenta %s', usuario.pk)
+        messages.info(request, 'Si existe una cuenta activa con ese correo, recibirá un enlace válido durante 30 minutos.')
+        return redirect('recuperar')
+    return render(request, 'usuarios/recuperacion.html', {'form': form, 'modo': 'solicitar'})
+
+
+def restablecer_password(request, uidb64, token):
+    usuario = None
+    registro = None
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        usuario = Usuario.objects.filter(pk=uid, activo=True).first()
+        digest = hashlib.sha256(token.encode('utf-8')).hexdigest()
+        if usuario:
+            registro = TokenRecuperacion.objects.filter(
+                usuario=usuario, token_hash=digest, usado=False,
+                fecha_expiracion__gt=timezone.now(),
+            ).first()
+    except (ValueError, TypeError, OverflowError, UnicodeDecodeError):
+        usuario = None
+    if usuario is None or registro is None:
+        return render(request, 'usuarios/recuperacion.html', {'modo': 'invalido'})
+    form = RestablecerForm(request.POST or None, usuario=usuario)
+    if request.method == 'POST' and form.is_valid():
+        usuario.set_password(form.cleaned_data['password'])
+        usuario.intentos_fallidos = 0
+        usuario.bloqueado_hasta = None
+        usuario.requiere_definir_password = False
+        usuario.save(update_fields=['password', 'intentos_fallidos', 'bloqueado_hasta', 'requiere_definir_password'])
+        TokenRecuperacion.objects.filter(usuario=usuario, usado=False).update(usado=True)
+        for sesion in Session.objects.all().iterator():
+            try:
+                datos = sesion.get_decoded()
+            except Exception:
+                continue
+            if datos.get('admin_id') == usuario.pk or datos.get('usuario_id') == usuario.pk:
+                sesion.delete()
+        messages.success(request, 'Contraseña actualizada. Ya puedes iniciar sesión.')
+        return redirect('login')
+    return render(request, 'usuarios/recuperacion.html', {'form': form, 'modo': 'restablecer'})
+
+
+def admin_required(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        session_id = request.session.get('admin_id') or request.session.get('usuario_id')
+        usuario = Usuario.objects.select_related('perfil').filter(
+            pk=session_id, activo=True
+        ).first() if session_id else None
+        if usuario is None:
+            request.session.pop('admin_id', None)
+            request.session.pop('usuario_id', None)
+            return redirect('login')
+        if not usuario.es_admin:
+            return HttpResponseForbidden('No tienes permiso para acceder a esta sección.')
+        request.admin = usuario
+        request.usuario = usuario
+        request.es_admin = usuario.es_admin
+        request.es_supervisor = False
+        request.es_operador = False
+        return view_func(request, *args, **kwargs)
+    return wrapped
+
+
+def supervisor_required(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        session_id = request.session.get('admin_id') or request.session.get('usuario_id')
+        usuario = Usuario.objects.select_related('perfil').filter(
+            pk=session_id, activo=True
+        ).first() if session_id else None
+        if usuario is None:
+            request.session.pop('admin_id', None)
+            request.session.pop('usuario_id', None)
+            return redirect('login')
+        perfil = usuario.perfil.slug if usuario.perfil_id else ''
+        if perfil not in ('supervisor', 'administrador'):
+            return HttpResponseForbidden('No tienes permiso para acceder a esta sección.')
+        request.usuario = usuario
+        request.admin = usuario if usuario.es_admin else None
+        request.es_admin = usuario.es_admin
+        request.es_supervisor = perfil == 'supervisor'
+        request.es_operador = False
+        return view_func(request, *args, **kwargs)
+    return wrapped
+
+
+def usuario_required(view_func):
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        session_id = request.session.get('admin_id') or request.session.get('usuario_id')
+        usuario = Usuario.objects.select_related('perfil').filter(
+            pk=session_id, activo=True
+        ).first() if session_id else None
+        if usuario is None:
+            request.session.pop('admin_id', None)
+            request.session.pop('usuario_id', None)
+            return redirect('login')
+        if not usuario.perfil_id or usuario.perfil.slug not in ('operador', 'supervisor', 'administrador'):
+            return HttpResponseForbidden('Tu cuenta no tiene un rol habilitado.')
+        request.usuario = usuario
+        perfil = usuario.perfil.slug
+        request.es_admin = perfil == 'administrador'
+        request.es_supervisor = perfil == 'supervisor'
+        request.es_operador = perfil == 'operador'
+        return view_func(request, *args, **kwargs)
+    return wrapped

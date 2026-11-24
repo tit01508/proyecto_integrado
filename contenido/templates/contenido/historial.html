@@ -1,0 +1,19 @@
+{% extends 'contenido/base.html' %}
+{% block title %}Historial de inspecciones · Aceros AZA{% endblock %}
+{% block section %}Inspecciones{% endblock %}
+{% block content %}
+<div class="heading"><div><div class="eyebrow">Resultados de producción</div><h1>{% if solo_turno %}Historial del turno{% else %}Historial completo{% endif %}</h1><p class="sub">{{ cantidad }} resultados{% if solo_turno %} · Turno {{ turno_actual.nombre }}{% else %} para los filtros aplicados{% endif %}.</p></div>{% if request.es_supervisor or request.es_admin %}<a class="btn" href="{% url 'exportar' %}?{{ request.GET.urlencode }}">⇩ Exportar CSV</a>{% endif %}</div>
+<section class="card" style="margin-bottom:14px"><form method="get" class="filters">
+  <div class="field"><label for="lote">Lote</label><input id="lote" class="input" name="lote" value="{{ filtros.lote }}" placeholder="Buscar lote"></div>
+  <div class="field"><label for="estado">Estado</label><select id="estado" class="input" name="estado"><option value="">Todos</option>{% for key,label in estados %}<option value="{{ key }}" {% if filtros.estado == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  {% if not solo_turno %}
+    <div class="field"><label for="receta">Receta</label><select id="receta" class="input" name="receta"><option value="">Todas</option>{% for r in recetas %}<option value="{{ r.id }}" {% if filtros.receta == r.id|stringformat:'s' %}selected{% endif %}>{{ r.nombre }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="desde">Desde</label><input id="desde" type="date" class="input" name="desde" value="{{ filtros.desde }}"></div>
+    <div class="field"><label for="hasta">Hasta</label><input id="hasta" type="date" class="input" name="hasta" value="{{ filtros.hasta }}"></div>
+  {% endif %}
+  <button class="btn" type="submit">Filtrar</button><a class="btn alt" href="{% url 'historial' %}">Limpiar</a>
+</form></section>
+<section class="card"><div class="tablewrap"><table><thead><tr><th>Fecha y hora</th><th>Operador de turno</th><th>Lote</th><th>Receta</th><th>Batch</th><th>Ángulo</th><th>Tolerancia</th><th>Estado</th><th>Imagen</th></tr></thead><tbody>
+{% for i in inspecciones %}<tr><td>{{ i.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ i.operador.nombre|default:'No registrado' }}</td><td><strong>{{ i.lote.codigo }}</strong></td><td>{{ i.receta.nombre|default:'Sin receta' }}</td><td>{{ i.batch|default:'—' }}</td><td>{{ i.angulo }}°</td><td>{% if i.limite_min != None %}{{ i.limite_min }}° — {{ i.limite_max }}°{% else %}—{% endif %}</td><td><span class="badge {{ i.estado }}">{{ i.get_estado_display }}</span></td><td>{% if i.batch.numero|slice:":8" == "Trigger_" %}<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #378553;border-radius:6px;background:#237442;color:#fff;font-weight:600;white-space:nowrap" target="_blank" rel="noopener" href="{% url 'resultado_imagen' i.batch.numero %}">Ver imagen</a>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="9" class="empty">No hay inspecciones que coincidan con los filtros.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

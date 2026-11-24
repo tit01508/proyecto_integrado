@@ -1,0 +1,21 @@
+{% extends 'contenido/base.html' %}
+{% block title %}Iniciar sesión · Aceros AZA{% endblock %}
+{% block public %}
+<main class="login-page">
+  <section class="loginbox">
+    <div class="brand"><span class="brand-mark">A</span><span>Aceros AZA<small>Monitoreo de trefilado</small></span></div>
+    <div class="eyebrow">Acceso de planta</div>
+    <h1>Iniciar sesión</h1>
+    <p class="sub">Ingresa con tu cuenta del sistema.</p>
+    {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="field"><label for="id_email">Correo empresarial</label>{{ form.email }}{{ form.email.errors }}</div>
+      <div class="field"><label for="id_password">Contraseña</label>{{ form.password }}{{ form.password.errors }}<div class="helptext">La contraseña debe tener al menos 10 caracteres.</div></div>
+      <button class="btn" type="submit" style="width:100%;justify-content:center;margin-top:8px">Ingresar</button>
+    </form>
+    <p class="small" style="margin-top:14px"><a href="{% url 'recuperar' %}">¿Olvidaste o necesitas definir tu contraseña?</a></p>
+    <p class="small" style="margin-top:20px">Prototipo académico · Puede usar datos simulados.</p>
+  </section>
+</main>
+{% endblock %}

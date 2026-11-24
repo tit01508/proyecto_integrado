@@ -1,0 +1,143 @@
+from django import forms
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+from uuid import uuid4
+from .models import Inspeccion, Lote, Receta
+from .models import Perfil
+from .utils import prefijo_receta
+
+class StyleForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'input'
+
+class RecetaForm(StyleForm):
+    class Meta:
+        model = Receta
+        fields = ['nombre', 'espesor', 'material', 'limite_min', 'limite_max', 'activa']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields['activa'].initial = False
+
+class LoteForm(StyleForm):
+    class Meta:
+        model = Lote
+        fields = ['receta', 'estado', 'observacion']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['codigo'] = forms.CharField(
+            label='Código de lote', required=False, disabled=True,
+            initial=self.instance.codigo if self.instance.pk else 'Se genera al guardar',
+            help_text='Formato automático: receta-año-mes-día-id.',
+        )
+        recetas_disponibles = Receta.objects.filter(activa=True)
+        # Al editar, mantener disponible la receta actual aunque haya sido
+        # desactivada después de asignarla al lote.
+        if self.instance.pk and self.instance.receta_id:
+            recetas_disponibles = (Receta.objects.filter(pk=self.instance.receta_id) |
+                                   recetas_disponibles)
+        self.fields['receta'].queryset = recetas_disponibles.distinct()
+        self.fields['receta'].required = True
+
+    def save(self, commit=True):
+        lote = super().save(commit=False)
+        if not commit:
+            return lote
+        with transaction.atomic():
+            if lote.pk is None:
+                lote.codigo = f'pendiente-{uuid4().hex}'
+                lote.save()
+                fecha = timezone.localtime(lote.inicio).date()
+                prefijo = prefijo_receta(lote.receta)
+                lote.codigo = f'{prefijo}-{fecha.year}-{fecha.month}-{fecha.day}-{lote.pk}'
+                lote.save(update_fields=['codigo'])
+            else:
+                lote.save()
+            self.save_m2m()
+        return lote
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('estado') == 'en_curso':
+            abiertos = Lote.objects.filter(estado='en_curso')
+            if self.instance.pk:
+                abiertos = abiertos.exclude(pk=self.instance.pk)
+            if abiertos.exists():
+                raise forms.ValidationError('Ya existe un lote en curso. Cierra el lote activo antes de iniciar otro.')
+        return cleaned
+
+class InspeccionForm(forms.Form):
+    lote = forms.ModelChoiceField(queryset=Lote.objects.none(), label='Lote')
+    batch = forms.CharField(max_length=50, required=False, label='Número de batch')
+    angulo = forms.DecimalField(max_digits=8, decimal_places=3, label='Ángulo medido')
+    observacion = forms.CharField(max_length=250, required=False, label='Observación', widget=forms.Textarea(attrs={'rows': 3}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['lote'].queryset = Lote.objects.filter(estado='en_curso').select_related('receta')
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'input'
+
+    def clean_angulo(self):
+        angulo = self.cleaned_data['angulo']
+        if not 0 <= angulo <= 360:
+            raise forms.ValidationError('El ángulo debe estar entre 0° y 360°.')
+        return angulo
+
+class UsuarioForm(forms.Form):
+    nombre = forms.CharField(label='Nombre', max_length=150, widget=forms.TextInput(attrs={'class':'input'}))
+    email = forms.EmailField(label='Correo empresarial', widget=forms.EmailInput(attrs={'class':'input'}))
+    perfil = forms.ModelChoiceField(label='Rol', queryset=Perfil.objects.none(), widget=forms.Select(attrs={'class':'input'}))
+    activo = forms.BooleanField(label='Cuenta activa', required=False, initial=True)
+    def __init__(self, *args, **kwargs):
+        self.usuario_id = kwargs.pop('usuario_id', None)
+        super().__init__(*args, **kwargs)
+        self.fields['perfil'].queryset = Perfil.objects.filter(activo=True)
+        creando_usuario = self.usuario_id is None
+        self.fields['password'] = forms.CharField(
+                label='Contraseña' if creando_usuario else 'Nueva contraseña (opcional)',
+                required=creando_usuario, min_length=10,
+                widget=forms.PasswordInput(attrs={
+                    'class': 'input',
+                    'autocomplete': 'new-password',
+                    'placeholder': 'Mínimo 10 caracteres' if creando_usuario else 'Deja en blanco para mantener la actual',
+                }),
+                help_text='Se guardará protegida y no se podrá consultar después.' if creando_usuario else 'Completa este campo solo si necesitas cambiarla.',
+        )
+        self.fields['confirmar_password'] = forms.CharField(
+                label='Confirmar contraseña' if creando_usuario else 'Confirmar nueva contraseña',
+                required=creando_usuario,
+                widget=forms.PasswordInput(attrs={
+                    'class': 'input',
+                    'autocomplete': 'new-password',
+                }),
+        )
+
+    def clean(self):
+        cleaned = super().clean()
+        password = cleaned.get('password')
+        confirmar = cleaned.get('confirmar_password')
+        if (password or confirmar) and password != confirmar:
+            self.add_error('confirmar_password', 'Las contraseñas no coinciden.')
+        if password:
+            try:
+                validate_password(password)
+            except ValidationError as error:
+                self.add_error('password', error)
+        return cleaned
+
+    def clean_email(self):
+        from usuarios.models import Usuario
+        email = self.cleaned_data['email']
+        existentes = Usuario.objects.filter(email__iexact=email)
+        if self.usuario_id:
+            existentes = existentes.exclude(pk=self.usuario_id)
+        if existentes.exists():
+            raise forms.ValidationError('Ya existe una cuenta con este correo.')
+        return email
