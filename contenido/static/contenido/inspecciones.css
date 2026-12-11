@@ -1,0 +1,130 @@
+/* Estilos dedicados al historial de inspecciones. */
+.inspection-filter-card {
+  padding: 22px;
+  margin-bottom: 16px !important;
+}
+
+#inspection-filters {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(150px, 1fr)) auto auto;
+  align-items: end;
+  gap: 16px;
+  padding: 0;
+}
+
+#inspection-filters > .field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+#inspection-filters > .field > label {
+  display: block;
+  margin: 0;
+  color: #c8d7cd;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+#inspection-filters .input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #3b5143;
+  border-radius: 8px;
+  background: #0b1510;
+  color: #eff6f1;
+}
+
+#inspection-filters > .btn {
+  min-height: 42px;
+  justify-content: center;
+  padding: 9px 16px;
+  white-space: nowrap;
+}
+
+#inspection-filters > .btn.alt {
+  background: #192820;
+}
+
+.history-card {
+  padding: 18px;
+}
+
+.history-card .tablewrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #2a4035;
+  border-radius: 10px;
+}
+
+#inspection-history-table {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#inspection-history-table th {
+  height: 46px;
+  padding: 12px 14px;
+  background: #192820;
+  color: #cbd9d0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+#inspection-history-table td {
+  height: 48px;
+  padding: 11px 14px;
+  color: #e5eee8;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#inspection-history-table tbody tr:nth-child(even) {
+  background: #ffffff06;
+}
+
+#inspection-history-table tbody tr:hover {
+  background: #b5ef6710;
+}
+
+#inspection-history-table .table-action {
+  min-height: 34px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+@media (max-width: 1200px) {
+  #inspection-filters {
+    grid-template-columns: repeat(3, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .inspection-filter-card,
+  .history-card {
+    padding: 14px;
+  }
+
+  #inspection-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #inspection-filters > .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 440px) {
+  #inspection-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
