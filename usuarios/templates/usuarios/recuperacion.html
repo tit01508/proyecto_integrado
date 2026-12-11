@@ -6,10 +6,10 @@
     <div class="brand"><span class="brand-mark">A</span><span>Aceros AZA<small>Monitoreo de trefilado</small></span></div>
     {% if modo == 'solicitar' %}
       <div class="eyebrow">Recuperación de cuenta</div><h1>Solicitar enlace</h1><p class="sub">Te enviaremos un enlace válido durante 30 minutos si el correo pertenece a una cuenta activa.</p>
-      <form method="post">{% csrf_token %}<div class="field"><label for="id_email">Correo empresarial</label>{{ form.email }}{{ form.email.errors }}</div><button class="btn" type="submit">Enviar enlace</button></form>
+      <form method="post" class="app-form" id="recovery-form">{% csrf_token %}<div class="field"><label for="id_email">Correo empresarial</label>{{ form.email }}{{ form.email.errors }}</div><button class="btn" type="submit">Enviar enlace</button></form>
     {% elif modo == 'restablecer' %}
       <div class="eyebrow">Seguridad de la cuenta</div><h1>Definir contraseña</h1><p class="sub">Usa al menos 10 caracteres. El enlace vence a los 30 minutos y solo puede usarse una vez.</p>
-      <form method="post">{% csrf_token %}{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}<button class="btn" type="submit">Guardar contraseña</button></form>
+      <form method="post" class="app-form" id="recovery-form">{% csrf_token %}{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}<button class="btn" type="submit">Guardar contraseña</button></form>
     {% else %}
       <div class="eyebrow">Enlace no válido</div><h1>No se puede usar este enlace</h1><p class="sub">Puede haber vencido, ya fue utilizado o la cuenta está inactiva. Solicita uno nuevo para continuar.</p><a class="btn" href="{% url 'recuperar' %}">Solicitar otro enlace</a>
     {% endif %}

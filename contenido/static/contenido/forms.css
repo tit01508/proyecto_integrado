@@ -1,0 +1,286 @@
+/* Estilo uniforme para formularios de gestión y acceso. */
+.content .form-heading {
+  margin-bottom: 22px;
+}
+
+.content .formcard {
+  width: min(100%, 920px);
+  padding: clamp(22px, 3vw, 34px);
+  border-color: #31483a;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #14231a, #101a14);
+  box-shadow: 0 14px 34px #0003;
+}
+
+#production-form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 22px;
+  row-gap: 5px;
+}
+
+#production-form > .field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 13px;
+}
+
+#production-form > .field > label {
+  display: block;
+  margin: 0;
+  color: #d8e5dc;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+#production-form .input,
+#production-form input:not([type="checkbox"]),
+#production-form select,
+#production-form textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #3b5143;
+  border-radius: 9px;
+  background: #0b1510;
+  color: #eff6f1;
+  font: inherit;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+#production-form textarea {
+  min-height: 116px;
+  resize: vertical;
+}
+
+#production-form .input:hover,
+#production-form input:not([type="checkbox"]):hover,
+#production-form select:hover,
+#production-form textarea:hover {
+  border-color: #64806a;
+}
+
+#production-form .input:focus,
+#production-form input:focus,
+#production-form select:focus,
+#production-form textarea:focus {
+  outline: none;
+  border-color: #b5ef67;
+  box-shadow: 0 0 0 3px #b5ef6728;
+}
+
+#production-form .input:disabled,
+#production-form input:disabled,
+#production-form select:disabled,
+#production-form textarea:disabled {
+  background: #17251c;
+  color: #b9cbbd;
+  border-color: #33483a;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+#production-form > .field-checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #2d4635;
+  border-radius: 9px;
+  background: #0d1912;
+}
+
+#production-form > .field-checkbox > label {
+  order: 2;
+  margin: 0;
+}
+
+#production-form > .field-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #8fd34a;
+}
+
+#production-form .field-wide {
+  grid-column: 1 / -1;
+}
+
+#production-form .helptext {
+  color: #9eafa4;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#production-form .field-error,
+#production-form .errorlist {
+  margin: 0;
+  color: #ffaaa1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#production-form .form-actions {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 5px;
+  padding-top: 17px;
+  border-top: 1px solid #2b4033;
+}
+
+#production-form .form-actions .btn {
+  min-width: 145px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.loginbox #login-form,
+.loginbox #recovery-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.loginbox #login-form .field,
+.loginbox #recovery-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.loginbox #login-form .field label,
+.loginbox #recovery-form .field label {
+  color: #d8e5dc;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.loginbox #login-form .input,
+.loginbox #recovery-form .input {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #3b5143;
+  border-radius: 9px;
+  background: #0b1510;
+  color: #eff6f1;
+  font: inherit;
+}
+
+.loginbox #login-form .input:focus,
+.loginbox #recovery-form .input:focus {
+  outline: none;
+  border-color: #b5ef67;
+  box-shadow: 0 0 0 3px #b5ef6728;
+}
+
+.loginbox #login-form > .btn,
+.loginbox #recovery-form > .btn {
+  min-height: 46px;
+  justify-content: center;
+  border-radius: 9px;
+}
+
+@media (max-width: 720px) {
+  .content .formcard {
+    padding: 20px;
+  }
+
+  #production-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #production-form .field-wide {
+    grid-column: auto;
+  }
+
+  #production-form .form-actions {
+    flex-wrap: wrap;
+  }
+
+  #production-form .form-actions .btn {
+    flex: 1 1 145px;
+  }
+}
+
+@media (max-width: 440px) {
+  .content .formcard {
+    padding: 16px;
+  }
+
+  #production-form .form-actions .btn {
+    flex-basis: 100%;
+  }
+}
+
+#traceability-filter {
+  display: grid !important;
+  grid-template-columns: minmax(260px, 440px) auto;
+  align-items: end;
+  gap: 14px;
+  padding: 0;
+}
+
+#traceability-filter > .field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0 !important;
+  margin: 0;
+}
+
+#traceability-filter > .field > label {
+  color: #d8e5dc;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+#traceability-filter .input {
+  min-height: 46px;
+  border-radius: 9px;
+}
+
+#traceability-filter > .btn {
+  min-height: 46px;
+  justify-content: center;
+}
+
+.tablewrap td form button.small {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #425b49 !important;
+  border-radius: 7px;
+  background: #17271d !important;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.tablewrap td form button.small:hover {
+  border-color: #86bf55 !important;
+  background: #203a29 !important;
+}
+
+@media (max-width: 600px) {
+  #traceability-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #traceability-filter > .btn {
+    width: 100%;
+  }
+}
