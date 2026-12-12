@@ -1,0 +1,84 @@
+/* La tabla de auditoría usa el mismo tratamiento visual del historial. */
+.audit-card {
+  padding: 18px;
+  border-radius: 13px;
+  box-shadow: 0 8px 24px #0002;
+}
+
+.audit-card .tablewrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #2a4035;
+  border-radius: 10px;
+}
+
+#audit-history-table {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#audit-history-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 46px;
+  padding: 12px 14px;
+  background: #192820;
+  color: #cbd9d0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+#audit-history-table td {
+  height: 48px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #2a3a30;
+  color: #e5eee8;
+  font-size: 13px;
+  vertical-align: top;
+}
+
+#audit-history-table tbody tr:nth-child(even) {
+  background: #ffffff06;
+}
+
+#audit-history-table tbody tr:hover {
+  background: #b5ef6710;
+}
+
+#audit-history-table td:nth-child(-n + 5) {
+  white-space: nowrap;
+}
+
+#audit-history-table td:nth-child(6),
+#audit-history-table td:nth-child(7) {
+  min-width: 240px;
+  max-width: 380px;
+  color: #c7d5cc;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#audit-history-table .empty {
+  padding: 38px 20px;
+  color: #a0b2a7;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .audit-card {
+    padding: 14px;
+  }
+
+  #audit-history-table {
+    min-width: 980px;
+  }
+
+  #audit-history-table td:nth-child(6),
+  #audit-history-table td:nth-child(7) {
+    min-width: 210px;
+    max-width: 280px;
+  }
+}
