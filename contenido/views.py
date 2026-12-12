@@ -41,6 +41,8 @@ def dashboard(request):
     lote_filtro = request.GET.get('lote', '').strip()
     desde_texto = request.GET.get('desde', '').strip()
     hasta_texto = request.GET.get('hasta', '').strip()
+    operador_filtro = request.GET.get('operador', '').strip() if not es_operador else ''
+    turno_filtro = request.GET.get('turno', '').strip() if not es_operador else ''
 
     if receta_filtro.isdigit():
         qs = qs.filter(receta_id=int(receta_filtro))
@@ -66,6 +68,28 @@ def dashboard(request):
     else:
         hasta_texto = ''
 
+    codigos_turno = {item['codigo'] for item in settings.AZA_TURNOS}
+    if turno_filtro not in codigos_turno:
+        turno_filtro = ''
+    if turno_filtro:
+        turno_config = next(item for item in settings.AZA_TURNOS if item['codigo'] == turno_filtro)
+        hora_inicio = int(turno_config['inicio'].split(':')[0])
+        hora_fin = int(turno_config['fin'].split(':')[0])
+        qs = qs.annotate(_hora_turno_filtro=ExtractHour('fecha_hora'))
+        if hora_inicio < hora_fin:
+            qs = qs.filter(_hora_turno_filtro__gte=hora_inicio, _hora_turno_filtro__lt=hora_fin)
+        else:
+            qs = qs.filter(Q(_hora_turno_filtro__gte=hora_inicio) | Q(_hora_turno_filtro__lt=hora_fin))
+
+    operadores_filtro = Usuario.objects.filter(
+        perfil__slug='operador', activo=True,
+    ).order_by('nombre')
+    operadores_ids = set(operadores_filtro.values_list('pk', flat=True))
+    if operador_filtro.isdigit() and int(operador_filtro) in operadores_ids:
+        qs = qs.filter(operador_id=int(operador_filtro))
+    else:
+        operador_filtro = ''
+
     resumen = qs.aggregate(
         total=Count('id'),
         aprobadas=Count('id', filter=Q(estado='aprobado')),
@@ -74,6 +98,25 @@ def dashboard(request):
         promedio=Avg('angulo'),
     )
     total = resumen['total'] or 0
+
+    operadores_produccion = []
+    for fila in qs.filter(operador__perfil__slug='operador').values(
+        'operador_id', 'operador__nombre',
+    ).annotate(
+        total=Count('id'),
+        aprobadas=Count('id', filter=Q(estado='aprobado')),
+        rechazadas=Count('id', filter=Q(estado='rechazado')),
+        sin_receta=Count('id', filter=Q(estado='sin_receta')),
+    ).order_by('-total', '-aprobadas', '-rechazadas', 'operador__nombre'):
+        cantidad = fila['total'] or 0
+        fila['nombre'] = fila['operador__nombre']
+        fila['aprobadas_pct'] = round(fila['aprobadas'] * 100 / cantidad) if cantidad else 0
+        fila['rechazadas_pct'] = round(fila['rechazadas'] * 100 / cantidad) if cantidad else 0
+        fila['sin_receta_pct'] = max(0, 100 - fila['aprobadas_pct'] - fila['rechazadas_pct'])
+        operadores_produccion.append(fila)
+
+    operador_mas_aprobaciones = max(operadores_produccion, key=lambda fila: fila['aprobadas'], default=None)
+    operador_mas_rechazos = max(operadores_produccion, key=lambda fila: fila['rechazadas'], default=None)
 
     hay_filtros_tendencia = request.GET.get('filtro_tendencia') == '1'
     mostrar_aprobados = not hay_filtros_tendencia or request.GET.get('mostrar_aprobados') == '1'
@@ -134,6 +177,8 @@ def dashboard(request):
             'angulo': inspeccion.angulo, 'hora': timezone.localtime(inspeccion.fecha_hora),
             'lote': inspeccion.lote.codigo, 'batch': inspeccion.batch.numero,
             'estado': inspeccion.get_estado_display(),
+            'operador': inspeccion.operador.nombre if inspeccion.operador_id else 'Sin operador',
+            'turno': inspeccion.turno_nombre,
         })
     linea_puntos = ' '.join(f"{p['x']},{p['y']}" for p in puntos)
 
@@ -225,6 +270,10 @@ def dashboard(request):
         'hasta_filtro': hasta_texto,
         'receta_filtro': receta_filtro,
         'lote_filtro': lote_filtro,
+        'operador_filtro': operador_filtro,
+        'turno_filtro': turno_filtro,
+        'operadores_filtro': operadores_filtro,
+        'turnos_filtro': settings.AZA_TURNOS,
         'recetas_filtro': Receta.objects.order_by('nombre'),
         'lotes_filtro': Lote.objects.order_by('-inicio'),
         'tendencia': tendencia,
@@ -240,6 +289,9 @@ def dashboard(request):
         'recetas_produccion': recetas_produccion,
         'turnos_produccion': turnos_produccion,
         'lotes_produccion': lotes_produccion,
+        'operadores_produccion': operadores_produccion,
+        'operador_mas_aprobaciones': operador_mas_aprobaciones,
+        'operador_mas_rechazos': operador_mas_rechazos,
     }
     return render(request, 'contenido/dashboard.html', contexto)
 

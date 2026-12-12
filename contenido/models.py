@@ -92,6 +92,11 @@ class Inspeccion(models.Model):
             models.Index(fields=['lote', '-fecha_hora'], name='insp_lote_fecha_idx'),
         ]
 
+    @property
+    def turno_nombre(self):
+        from .utils import turno_por_hora
+        return turno_por_hora(self.fecha_hora)
+
     def __str__(self):
         return f'{self.lote.codigo} · {self.angulo}° · {self.get_estado_display()}'
 

@@ -6,6 +6,17 @@ Prototipo académico para centralizar inspecciones de ángulo en producción. Im
 
 Los registros precargados son ficticios y solo sirven para demostración. La API de captura está preparada para recibir resultados simulados, pero todavía no está conectada al sistema de visión de la planta. La recuperación de contraseña está implementada; en modo desarrollo el enlace se imprime en la consola y para enviar correos reales se debe configurar SMTP.
 
+## Pruebas automatizadas
+
+Ejecuta las comprobaciones con:
+
+```powershell
+python manage.py check
+python manage.py test --settings=prototipo_aceros_aza.test_settings
+```
+
+La configuración `test_settings` usa SQLite en memoria y aplica las migraciones en una base aislada. Las pruebas no escriben en MySQL ni en Supabase. La suite cubre actualmente la lectura de resultados recuperados, el modo `dry-run`, reglas de recetas, validación de ángulos, registro de inspecciones, operador y batch, plantilla del historial, exportación CSV y escala de tendencia. No sustituye las pruebas manuales de todos los casos de uso ni las pruebas de carga y estrés.
+
 El prototipo puede ejecutarse localmente con MySQL o conectarse a PostgreSQL en Supabase mediante `DATABASE_URL`. La conexión con el sistema de captura de planta aún está pendiente.
 
 ## Requisitos
@@ -61,7 +72,8 @@ Para otros servicios de alojamiento, configura `DJANGO_DEBUG=false`, `DJANGO_SEC
 | Rol | Correo | Contraseña |
 | --- | --- | --- |
 | Administrador | admin@aza.cl | AzaDemo2026! |
-| Supervisor | supervisor@aza.cl | AzaDemo2026! |
+| Supervisor | supervisor@aza.cl | 
+ |
 | Operador | operador@aza.cl | AzaDemo2026! |
 
 El comando `cargar_demo_aza` es idempotente: crea los roles, cuentas, receta, lote y un pequeño conjunto de inspecciones solo cuando aún no existen. Las cuentas de demostración mantienen la contraseña indicada en la tabla. Al crear usuarios desde la aplicación, el administrador define y confirma la contraseña; al editar uno, puede dejar los campos vacíos para conservarla o completarlos para cambiarla. Las contraseñas se almacenan con hash y no se pueden consultar después. Cambia las credenciales de demostración antes de cualquier despliegue.

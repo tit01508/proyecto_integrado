@@ -34,6 +34,18 @@ def intervalo_turno(turno, fecha):
     return desde, hasta
 
 
+def turno_por_hora(fecha_hora):
+    """Devuelve el nombre del turno que estaba activo al ocurrir un evento."""
+    hora = timezone.localtime(fecha_hora).time().replace(tzinfo=None)
+    for turno in settings.AZA_TURNOS:
+        inicio = time.fromisoformat(turno['inicio'])
+        fin = time.fromisoformat(turno['fin'])
+        en_turno = (hora >= inicio or hora < fin) if inicio >= fin else inicio <= hora < fin
+        if en_turno:
+            return turno['nombre']
+    return 'Sin turno'
+
+
 def auditoria(usuario, entidad, objeto, accion, anterior='', nuevo=''):
     from .models import RegistroAuditoria
 

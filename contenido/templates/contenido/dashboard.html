@@ -1,6 +1,6 @@
 {% extends 'contenido/base.html' %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'contenido/dashboard.css' %}?v=20261211-2">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'contenido/dashboard.css' %}?v=20261212-1">{% endblock %}
 {% block title %}{% if request.es_operador %}Estado de línea{% else %}Dashboard de producción{% endif %} · Aceros AZA{% endblock %}
 {% block section %}{% if request.es_operador %}Estado de línea{% else %}Dashboard{% endif %}{% endblock %}
 {% block content %}
@@ -37,6 +37,22 @@
       <label for="filtro-hasta">Hasta</label>
       <input id="filtro-hasta" name="hasta" type="date" value="{{ hasta_filtro }}">
     </div>
+    {% if not es_operador %}
+    <div class="analysis-field">
+      <label for="filtro-operador">Operador de turno</label>
+      <select id="filtro-operador" name="operador">
+        <option value="">Todos los operadores</option>
+        {% for operador in operadores_filtro %}<option value="{{ operador.pk }}" {% if operador_filtro == operador.pk|stringformat:'s' %}selected{% endif %}>{{ operador.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="analysis-field">
+      <label for="filtro-turno">Turno</label>
+      <select id="filtro-turno" name="turno">
+        <option value="">Todos los turnos</option>
+        {% for turno in turnos_filtro %}<option value="{{ turno.codigo }}" {% if turno_filtro == turno.codigo %}selected{% endif %}>{{ turno.nombre }} · {{ turno.inicio }}–{{ turno.fin }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
     <div class="analysis-chart-filters">
       <span>Mostrar tendencia:</span>
       <input type="hidden" name="filtro_tendencia" value="1">
@@ -72,7 +88,7 @@
         {% if tolerancia %}<rect class="tolerance-band" x="50" y="{{ tolerancia.y }}" width="900" height="{{ tolerancia.alto }}" rx="4"></rect>{% endif %}
         {% for tick in eje_grafico %}<line class="chart-grid" x1="50" y1="{{ tick.y }}" x2="950" y2="{{ tick.y }}"></line><text class="chart-axis" x="5" y="{{ tick.y }}">{{ tick.valor }}°</text>{% endfor %}
         {% if puntos|length > 1 %}<polyline class="chart-line" points="{{ linea_puntos }}"></polyline>{% endif %}
-        {% for p in puntos %}<circle class="chart-point" cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="{{ p.color }}"><title>{{ p.angulo }}° · {{ p.lote }} · {{ p.hora|date:'H:i:s' }}</title></circle>{% endfor %}
+        {% for p in puntos %}<circle class="chart-point" cx="{{ p.x }}" cy="{{ p.y }}" r="4" fill="{{ p.color }}"><title>{{ p.angulo }}° · {{ p.estado }} · {{ p.operador }} · Turno {{ p.turno }} · {{ p.lote }} · {{ p.hora|date:'d/m H:i:s' }}</title></circle>{% endfor %}
       </svg>
     </div>
     <div class="chart-range"><span>{{ hora_inicio_grafico|date:'H:i' }}</span><span>{{ hora_fin_grafico|date:'H:i' }}</span></div>
@@ -101,6 +117,24 @@
         <div class="stacked-bar"><i class="bar-approved" style="width:{{ fila.aprobadas_pct }}%"></i><i class="bar-rejected" style="width:{{ fila.rechazadas_pct }}%"></i><i class="bar-no-recipe" style="width:{{ fila.sin_receta_pct }}%"></i></div>
       </div>
       {% endfor %}
+    </article>
+
+    <article class="analysis-card operator-comparison">
+      <div class="analysis-card-head"><div><span class="analysis-eyebrow">Calidad</span><h2>Resultados por operador</h2></div><span class="analysis-muted">Según los filtros activos</span></div>
+      {% for fila in operadores_produccion %}
+      <div class="breakdown-row">
+        <div class="breakdown-label"><strong>{{ fila.nombre }}</strong><span>{{ fila.total }} inspecciones · {{ fila.aprobadas }} aprobadas · {{ fila.rechazadas }} rechazadas</span></div>
+        <div class="stacked-bar" aria-label="{{ fila.nombre }}: {{ fila.aprobadas }} aprobadas, {{ fila.rechazadas }} rechazadas">
+          <i class="bar-approved" style="width:{{ fila.aprobadas_pct }}%"></i><i class="bar-rejected" style="width:{{ fila.rechazadas_pct }}%"></i><i class="bar-no-recipe" style="width:{{ fila.sin_receta_pct }}%"></i>
+        </div>
+      </div>
+      {% empty %}<div class="analysis-empty">No hay inspecciones asociadas a operadores para estos filtros.</div>{% endfor %}
+      {% if operador_mas_aprobaciones or operador_mas_rechazos %}
+      <div class="operator-highlights">
+        {% if operador_mas_aprobaciones %}<span>Más aprobaciones: <strong>{{ operador_mas_aprobaciones.nombre }} ({{ operador_mas_aprobaciones.aprobadas }})</strong></span>{% endif %}
+        {% if operador_mas_rechazos %}<span>Más rechazos: <strong>{{ operador_mas_rechazos.nombre }} ({{ operador_mas_rechazos.rechazadas }})</strong></span>{% endif %}
+      </div>
+      {% endif %}
     </article>
   </section>
 
