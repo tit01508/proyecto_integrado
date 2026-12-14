@@ -173,6 +173,23 @@ AZA_TURNOS = [
 ]
 AZA_CAPTURE_TOKEN = os.environ.get('AZA_CAPTURE_TOKEN', 'demo-aza-api-token' if DEBUG else '')
 
+# Destinos fijos: el correo introducido por el usuario nunca controla el destino.
+CORREOS_RECUPERACION = {
+    'admin@aza.cl': 'martin.sarmiento.molina08+admin@gmail.com',
+    'supervisor@aza.cl': 'martin.sarmiento.molina08+supervisor@gmail.com',
+    'operador@aza.cl': 'martin.sarmiento.molina08+operador@gmail.com',
+    'demo.manana@aza.cl': 'martin.sarmiento.molina08+demo-manana@gmail.com',
+    'demo.tarde@aza.cl': 'martin.sarmiento.molina08+demo-tarde@gmail.com',
+}
+
+# Límite de recuperación por correo, compartido por vistas del mismo proceso.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'aza-password-recovery',
+    },
+}
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
@@ -199,14 +216,17 @@ SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-EMAIL_BACKEND = (
-    'django.core.mail.backends.console.EmailBackend'
-    if DEBUG else 'django.core.mail.backends.smtp.EmailBackend'
-)
-EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
-EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
-EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'true').lower() == 'true'
-EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@aza.local')
+EMAIL_USER = os.environ.get('EMAIL_USER', '').strip()
+EMAIL_APP_PASSWORD = os.environ.get('EMAIL_APP_PASSWORD', '').replace(' ', '')
+if EMAIL_USER and EMAIL_APP_PASSWORD:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = 'smtp.gmail.com'
+    EMAIL_PORT = 587
+    EMAIL_USE_TLS = True
+    EMAIL_HOST_USER = EMAIL_USER
+    EMAIL_HOST_PASSWORD = EMAIL_APP_PASSWORD
+    DEFAULT_FROM_EMAIL = EMAIL_USER
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    DEFAULT_FROM_EMAIL = EMAIL_USER or 'no-reply@aza.local'
 

@@ -6,6 +6,7 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
+from django.core.cache import cache
 from django.contrib.auth.hashers import make_password
 from django.contrib.sessions.models import Session
 from django.core.mail import send_mail
@@ -92,7 +93,7 @@ def emitir_token_recuperacion(usuario, request):
         'Acceso a Aceros AZA',
         f'Usa este enlace para definir o restablecer tu contraseña. Vence en 30 minutos y sirve una sola vez:\n\n{url}',
         settings.DEFAULT_FROM_EMAIL,
-        [usuario.email],
+        [settings.CORREOS_RECUPERACION.get(usuario.email, usuario.email)],
         fail_silently=False,
     )
 
@@ -100,13 +101,28 @@ def emitir_token_recuperacion(usuario, request):
 def recuperar_password(request):
     form = RecuperarForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        usuario = Usuario.objects.filter(email__iexact=form.cleaned_data['email'], activo=True).first()
+        correo = form.cleaned_data['email'].strip().casefold()
+        clave_limite = 'recuperacion:email:' + hashlib.sha256(correo.encode('utf-8')).hexdigest()
+        if cache.add(clave_limite, 1, timeout=15 * 60):
+            solicitudes = 1
+        else:
+            try:
+                solicitudes = cache.incr(clave_limite)
+            except ValueError:
+                cache.add(clave_limite, 1, timeout=15 * 60)
+                solicitudes = 1
+
+        if solicitudes > 3:
+            messages.warning(request, 'Has alcanzado el máximo de 3 solicitudes. Espera a que finalice el período de 15 minutos antes de intentarlo nuevamente.')
+            return redirect('recuperar')
+
+        usuario = Usuario.objects.filter(email__iexact=correo, activo=True).first()
         if usuario:
             try:
                 emitir_token_recuperacion(usuario, request)
             except Exception:
                 logger.exception('No se pudo enviar el enlace de recuperación de cuenta %s', usuario.pk)
-        messages.info(request, 'Si existe una cuenta activa con ese correo, recibirá un enlace válido durante 30 minutos.')
+        messages.info(request, 'Si el correo está registrado, te enviamos un enlace para restablecer la contraseña.')
         return redirect('recuperar')
     return render(request, 'usuarios/recuperacion.html', {'form': form, 'modo': 'solicitar'})
 
