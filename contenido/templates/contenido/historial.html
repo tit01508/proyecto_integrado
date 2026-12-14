@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Historial de inspecciones · Aceros AZA{% endblock %}
 {% block section %}Inspecciones{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'contenido/inspecciones.css' %}?v=20261211-1">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'contenido/inspecciones.css' %}?v=20261214-1">{% endblock %}
 {% block content %}
 <div class="heading"><div><div class="eyebrow">Resultados de producción</div><h1>{% if solo_turno %}Historial del turno{% else %}Historial completo{% endif %}</h1><p class="sub">{{ cantidad }} resultados{% if solo_turno %} · Turno {{ turno_actual.nombre }}{% else %} para los filtros aplicados{% endif %}.</p></div>{% if request.es_supervisor or request.es_admin %}<a class="btn" href="{% url 'exportar' %}?{{ request.GET.urlencode }}">⇩ Exportar CSV</a>{% endif %}</div>
 <section class="card inspection-filter-card" style="margin-bottom:14px"><form method="get" class="filters" id="inspection-filters">
@@ -15,7 +15,7 @@
   {% endif %}
   <button class="btn" type="submit">Filtrar</button><a class="btn alt" href="{% url 'historial' %}">Limpiar</a>
 </form></section>
-<section class="card history-card"><div class="tablewrap"><table class="data-table" id="inspection-history-table"><thead><tr><th>Fecha y hora</th><th>Operador de turno</th><th>Lote</th><th>Receta</th><th>Batch</th><th>Ángulo</th><th>Tolerancia</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
-{% for i in inspecciones %}<tr><td>{{ i.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ i.operador.nombre|default:'No registrado' }}</td><td><strong>{{ i.lote.codigo }}</strong></td><td>{{ i.receta.nombre|default:'Sin receta' }}</td><td>{{ i.batch|default:'—' }}</td><td>{{ i.angulo }}°</td><td>{% if i.limite_min != None %}{{ i.limite_min }}° — {{ i.limite_max }}°{% else %}—{% endif %}</td><td><span class="badge {{ i.estado }}">{{ i.get_estado_display }}</span></td><td><a class="btn table-action" href="{% url 'inspeccion_cambiar_estado' i.pk %}">Cambiar estado</a></td></tr>{% empty %}<tr><td colspan="9" class="empty">No hay inspecciones que coincidan con los filtros.</td></tr>{% endfor %}
+<section class="card history-card"><div class="tablewrap"><table class="data-table" id="inspection-history-table"><thead><tr><th>Fecha y hora</th><th>Operador</th><th>Turno</th><th>Lote</th><th>Receta</th><th>Batch</th><th>Ángulo</th><th>Tolerancia</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+{% for i in inspecciones %}<tr><td>{{ i.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ i.operador.nombre|default:'No registrado' }}</td><td>{{ i.turno_nombre }}</td><td><strong>{{ i.lote.codigo }}</strong></td><td>{{ i.receta.nombre|default:'Sin receta' }}</td><td>{{ i.batch|default:'—' }}</td><td>{{ i.angulo }}°</td><td>{% if i.limite_min != None %}{{ i.limite_min }}° — {{ i.limite_max }}°{% else %}—{% endif %}</td><td><span class="badge {{ i.estado }}">{{ i.get_estado_display }}</span></td><td><a class="btn table-action" href="{% url 'inspeccion_cambiar_estado' i.pk %}">Cambiar estado</a></td></tr>{% empty %}<tr><td colspan="10" class="empty">No hay inspecciones que coincidan con los filtros.</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endblock %}

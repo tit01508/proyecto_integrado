@@ -357,6 +357,7 @@ def nueva_inspeccion(request):
         return redirect('dashboard')
     return render(request, 'contenido/formulario.html', {
         'form': form, 'titulo': 'Registrar inspección', 'volver': 'dashboard',
+        'turno_actual': turno_actual()[0],
     })
 
 
@@ -386,7 +387,7 @@ def inspeccion_cambiar_estado(request, pk):
         return redirect('historial')
     return render(request, 'contenido/formulario.html', {
         'form': form, 'titulo': f'Cambiar estado · {inspeccion.lote.codigo} · {inspeccion.batch.numero}',
-        'volver': 'historial',
+        'volver': 'historial', 'inspeccion': inspeccion,
     })
 
 @supervisor_required

@@ -4,6 +4,7 @@
 <div class="heading form-heading">
   <div><div class="eyebrow">Gestión de producción</div><h1>{{ titulo }}</h1><p class="sub">Completa los campos y guarda los cambios.</p></div>
 </div>
+{% if titulo == 'Registrar inspección' %}<div class="operator-current"><span>Operador y turno de esta inspección</span><strong>{{ request.usuario.nombre }} · Turno {{ turno_actual.nombre }}</strong></div>{% elif inspeccion %}<div class="operator-current"><span>Operador y turno registrados</span><strong>{{ inspeccion.operador.nombre|default:'No registrado' }} · Turno {{ inspeccion.turno_nombre }}</strong></div>{% endif %}
 <section class="card formcard">
   <form method="post" class="form-layout app-form" id="production-form">
     {% csrf_token %}

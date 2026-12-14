@@ -3,6 +3,27 @@
   margin-bottom: 22px;
 }
 
+.operator-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  width: min(100%, 920px);
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border: 1px solid #385640;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #15281c, #101b14);
+  color: #a9bbae;
+  font-size: 12px;
+}
+
+.operator-current strong {
+  color: #b5ef67;
+  font-size: 13px;
+}
+
 .content .formcard {
   width: min(100%, 920px);
   padding: clamp(22px, 3vw, 34px);
