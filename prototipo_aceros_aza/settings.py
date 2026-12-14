@@ -223,6 +223,8 @@ if EMAIL_USER and EMAIL_APP_PASSWORD:
     EMAIL_HOST = 'smtp.gmail.com'
     EMAIL_PORT = 587
     EMAIL_USE_TLS = True
+    # Evita que una salida SMTP bloqueada en Render agote el tiempo del worker.
+    EMAIL_TIMEOUT = 10
     EMAIL_HOST_USER = EMAIL_USER
     EMAIL_HOST_PASSWORD = EMAIL_APP_PASSWORD
     DEFAULT_FROM_EMAIL = EMAIL_USER
