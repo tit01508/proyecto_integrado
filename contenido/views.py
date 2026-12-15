@@ -1,4 +1,5 @@
 import csv
+import hashlib
 from datetime import datetime, time, timedelta
 import json
 import re
@@ -140,6 +141,14 @@ def dashboard(request):
     if receta_contexto is None and lote_filtro:
         lote_contexto = Lote.objects.select_related('receta').filter(pk=lote_filtro).first()
         receta_contexto = lote_contexto.receta if lote_contexto else None
+    if receta_contexto is None and not receta_filtro and not lote_filtro:
+        lote_actual = Lote.objects.select_related('receta').filter(
+            estado='en_curso',
+        ).order_by('-inicio').first()
+        if lote_actual and lote_actual.receta_id and lote_actual.receta.activa:
+            receta_contexto = lote_actual.receta
+        else:
+            receta_contexto = Receta.objects.filter(activa=True).order_by('nombre').first()
     if receta_contexto:
         limites_receta = (float(receta_contexto.limite_min), float(receta_contexto.limite_max))
         valores_grafico.extend(limites_receta)
@@ -306,9 +315,11 @@ def historial(request):
     if codigo: qs=qs.filter(lote__codigo__icontains=codigo)
     if estado: qs=qs.filter(estado=estado)
     if not request.es_operador:
-        if receta: qs=qs.filter(receta_id=receta)
-        if desde: qs=qs.filter(fecha_hora__date__gte=desde)
-        if hasta: qs=qs.filter(fecha_hora__date__lte=hasta)
+        if receta.isdigit(): qs=qs.filter(receta_id=int(receta))
+        desde_fecha=parse_date(desde) if desde else None
+        hasta_fecha=parse_date(hasta) if hasta else None
+        if desde_fecha: qs=qs.filter(fecha_hora__date__gte=desde_fecha)
+        if hasta_fecha: qs=qs.filter(fecha_hora__date__lte=hasta_fecha)
     return render(request,'contenido/historial.html',{'inspecciones':qs[:300], 'recetas':Receta.objects.all(),
       'filtros':request.GET,'cantidad':qs.count(),'estados':Inspeccion.ESTADOS,
       'solo_turno':request.es_operador,'turno_actual':turno_actual()[0] if request.es_operador else None})
@@ -318,12 +329,31 @@ def exportar(request):
     qs=Inspeccion.objects.select_related('lote','receta','operador','batch').all()
     for key,lookup in [('lote','lote__codigo__icontains'),('estado','estado'),('receta','receta_id'),('desde','fecha_hora__date__gte'),('hasta','fecha_hora__date__lte')]:
         value=request.GET.get(key)
-        if value: qs=qs.filter(**{lookup:value})
-    response=HttpResponse(content_type='text/csv; charset=utf-8-sig')
+        if not value: continue
+        if key in ('desde','hasta'):
+            value=parse_date(value)
+            if value is None: continue
+        elif key == 'receta':
+            if not value.isdigit(): continue
+            value=int(value)
+        qs=qs.filter(**{lookup:value})
+    response=HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition']='attachment; filename="inspecciones_aza.csv"'
+    response.write('\ufeff')
     writer=csv.writer(response,delimiter=';'); writer.writerow(['Fecha y hora','Operador de turno','Lote','Receta','Batch','Ángulo','Límite mínimo','Límite máximo','Estado','Observación'])
-    for i in qs: writer.writerow([timezone.localtime(i.fecha_hora).strftime('%Y-%m-%d %H:%M:%S'),i.operador.nombre if i.operador else 'No registrado',i.lote.codigo,i.receta.nombre if i.receta else 'Sin receta',i.batch,i.angulo,i.limite_min,i.limite_max,i.get_estado_display(),i.observacion])
+    for i in qs:
+        fila=[timezone.localtime(i.fecha_hora).strftime('%Y-%m-%d %H:%M:%S'),i.operador.nombre if i.operador else 'No registrado',i.lote.codigo,i.receta.nombre if i.receta else 'Sin receta',i.batch,i.angulo,i.limite_min,i.limite_max,i.get_estado_display(),i.observacion]
+        writer.writerow([_csv_safe_value(valor) for valor in fila])
     return response
+
+
+def _csv_safe_value(value):
+    if value is None:
+        return ''
+    value = str(value)
+    if value.lstrip().startswith(('=', '+', '-', '@')):
+        return "'" + value
+    return value
 
 
 @admin_required
@@ -457,9 +487,9 @@ def lote_cerrar(request,pk):
     return redirect('lotes')
 
 def _form(request, form_class, title, back, instance=None):
+    anterior = _snapshot(instance) if instance else ''
     form=form_class(request.POST or None,instance=instance)
     if request.method=='POST' and form.is_valid():
-        anterior = _snapshot(instance) if instance else ''
         activas_anteriores = 0
         if isinstance(form, RecetaForm) and form.cleaned_data.get('activa'):
             activas_anteriores = Receta.objects.filter(activa=True).exclude(
@@ -581,7 +611,7 @@ def recibir_inspeccion_api(request):
         supplied = ''
     if not expected:
         return JsonResponse({'error':'La recepción de inspecciones no está configurada.'},status=503)
-    if not secrets.compare_digest(supplied, expected):
+    if not secrets.compare_digest(supplied.encode('utf-8'), expected.encode('utf-8')):
         return JsonResponse({'error':'Token de captura inválido.'},status=401)
     try:
         data=json.loads(request.body or '{}')
@@ -605,6 +635,15 @@ def recibir_inspeccion_api(request):
     lote=Lote.objects.select_related('receta').filter(codigo=codigo,estado='en_curso').first()
     if lote is None: return JsonResponse({'campo':'lote','error':'No existe un lote en curso con ese código.'},status=404)
     batch_numero = str(data.get('batch','')).strip()[:50]
+    if not batch_numero:
+        identidad = {
+            'lote': lote.codigo,
+            'fecha_hora': fecha_hora.isoformat() if fecha_hora else None,
+            'angulo': str(angulo),
+            'observacion': str(data.get('observacion',''))[:250],
+        }
+        canonica = json.dumps(identidad, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+        batch_numero = 'auto-' + hashlib.sha256(canonica.encode('utf-8')).hexdigest()[:32]
     receta=lote.receta
     estado='sin_receta'; minimo=maximo=None
     if receta and receta.activa:
@@ -612,12 +651,14 @@ def recibir_inspeccion_api(request):
         estado='aprobado' if minimo <= angulo <= maximo else 'rechazado'
     with transaction.atomic():
         batch = _resolver_batch(lote,batch_numero,fecha_hora)
+        duplicadas = Inspeccion.objects.filter(lote=lote, batch=batch)
         if fecha_hora:
-            duplicada = Inspeccion.objects.filter(lote=lote,batch=batch,fecha_hora=fecha_hora).first()
-            if duplicada:
-                return JsonResponse({'id':duplicada.pk,'lote':lote.codigo,'batch':batch.numero,'angulo':str(duplicada.angulo),
-                    'estado':duplicada.estado,'duplicada':True,
-                    'fecha_hora':timezone.localtime(duplicada.fecha_hora).isoformat()},status=200)
+            duplicadas = duplicadas.filter(fecha_hora=fecha_hora)
+        duplicada = duplicadas.first()
+        if duplicada:
+            return JsonResponse({'id':duplicada.pk,'lote':lote.codigo,'batch':batch.numero,'angulo':str(duplicada.angulo),
+                'estado':duplicada.estado,'duplicada':True,
+                'fecha_hora':timezone.localtime(duplicada.fecha_hora).isoformat()},status=200)
         item=Inspeccion.objects.create(lote=lote,receta=receta if estado!='sin_receta' else None,
             batch=batch,angulo=angulo,limite_min=minimo,limite_max=maximo,
             **({'fecha_hora':fecha_hora} if fecha_hora else {}),

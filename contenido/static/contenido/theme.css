@@ -1,0 +1,473 @@
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f8fc;
+  --side: #eaf2fa;
+  --panel: #ffffff;
+  --panel2: #edf4fb;
+  --line: #d5e1ee;
+  --text: #18324d;
+  --muted: #647b92;
+  --green: #1769aa;
+  --lime: #1d70c9;
+  --red: #315e88;
+  --amber: #456f99;
+}
+
+:root[data-theme="light"] body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+:root[data-theme="light"] .side {
+  background: var(--side);
+  border-color: var(--line);
+}
+
+:root[data-theme="light"] .brand-mark {
+  background: #1d70c9;
+  color: #fff;
+}
+
+:root[data-theme="light"] .brand small,
+:root[data-theme="light"] .nav-label,
+:root[data-theme="light"] .side-foot small {
+  color: #607d99;
+}
+
+:root[data-theme="light"] .nav {
+  color: #294865;
+}
+
+:root[data-theme="light"] .nav:hover,
+:root[data-theme="light"] .nav.on {
+  background: #d3e7fa;
+  color: #104f89;
+}
+
+:root[data-theme="light"] .nav-icon,
+:root[data-theme="light"] .eyebrow {
+  color: #1769aa;
+}
+
+:root[data-theme="light"] .side-foot {
+  color: #365672;
+  border-color: var(--line);
+}
+
+:root[data-theme="light"] .topbar {
+  background: rgb(255 255 255 / 94%);
+  border-color: var(--line);
+  box-shadow: 0 4px 18px rgb(30 78 120 / 8%);
+}
+
+:root[data-theme="light"] .crumb,
+:root[data-theme="light"] .field label,
+:root[data-theme="light"] .content .filters .field label,
+:root[data-theme="light"] .form-layout .field label {
+  color: #526d87;
+}
+
+:root[data-theme="light"] .role-tag,
+:root[data-theme="light"] .turno-chip {
+  color: #195b96;
+  border-color: #a9c8e4;
+}
+
+:root[data-theme="light"] .logout {
+  color: #315e88;
+}
+
+:root[data-theme="light"] .card,
+:root[data-theme="light"] .history-card,
+:root[data-theme="light"] .formcard {
+  background: #fff;
+  border-color: var(--line);
+  box-shadow: 0 5px 18px rgb(36 76 112 / 5%);
+}
+
+:root[data-theme="light"] .input,
+:root[data-theme="light"] .form-layout .field .input {
+  color: #18324d;
+  background: #fff;
+  border-color: #bdcfe0;
+}
+
+:root[data-theme="light"] .input:focus,
+:root[data-theme="light"] .form-layout .field .input:focus {
+  border-color: #287cc2;
+  box-shadow: 0 0 0 3px rgb(40 124 194 / 15%);
+  background: #fff;
+}
+
+:root[data-theme="light"] .form-layout .field .input:disabled {
+  color: #526d87;
+  background: #edf4fb;
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] .btn {
+  color: #fff;
+  background: #1769aa;
+  border-color: #1769aa;
+}
+
+:root[data-theme="light"] .btn:hover {
+  background: #10588f;
+}
+
+:root[data-theme="light"] .btn.alt {
+  color: #20577f;
+  background: #edf5fc;
+  border-color: #bdd2e6;
+}
+
+:root[data-theme="light"] .btn.danger {
+  color: #244c70;
+  background: #e8f1f9;
+  border-color: #b7cde1;
+}
+
+:root[data-theme="light"] .form-actions {
+  border-color: var(--line);
+}
+
+:root[data-theme="light"] th,
+:root[data-theme="light"] .data-table th {
+  color: #cbd9d0;
+  background: #192820;
+  border-color: #2a4035;
+}
+
+:root[data-theme="light"] td,
+:root[data-theme="light"] .data-table td {
+  color: #e5eee8;
+  background: #111b16;
+  border-color: #2a3a30;
+}
+
+:root[data-theme="light"] tbody tr:nth-child(even) {
+  background: #17231d;
+}
+
+:root[data-theme="light"] tbody tr:hover {
+  background: #214332;
+}
+
+:root[data-theme="light"] .history-card .tablewrap {
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] .badge,
+:root[data-theme="light"] .aprobado,
+:root[data-theme="light"] .activa,
+:root[data-theme="light"] .rechazado,
+:root[data-theme="light"] .sin_receta,
+:root[data-theme="light"] .en_curso,
+:root[data-theme="light"] .cerrado,
+:root[data-theme="light"] .atendida {
+  color: #205b8e;
+  background: #e4f0fa;
+}
+
+:root[data-theme="light"] .notice,
+:root[data-theme="light"] .notice.error,
+:root[data-theme="light"] .alarm-row {
+  color: #234c70;
+  background: #eaf3fb;
+  border-color: #bfd4e8;
+}
+
+:root[data-theme="light"] .line-screen {
+  color: #18324d;
+  background: #fff;
+  border-color: #c5d8e9;
+}
+
+:root[data-theme="light"] .line-screen:after {
+  background: radial-gradient(circle, #d8eaf8 0, transparent 70%);
+}
+
+:root[data-theme="light"] .screen-label,
+:root[data-theme="light"] .dial-mark {
+  color: #52708d;
+}
+
+:root[data-theme="light"] .dial {
+  border-color: #287cc2;
+  background:
+    radial-gradient(circle at center, #287cc2 0 3px, transparent 4px),
+    linear-gradient(90deg, transparent calc(50% - .5px), #a8c9e4 50%, transparent calc(50% + .5px)),
+    linear-gradient(0deg, transparent calc(50% - .5px), #a8c9e4 50%, transparent calc(50% + .5px));
+}
+
+:root[data-theme="light"] .dial:before {
+  border-color: #c5d9eb;
+}
+
+:root[data-theme="light"] .dial-needle {
+  background: #1769aa;
+  box-shadow: 0 0 10px rgb(23 105 170 / 30%);
+}
+
+:root[data-theme="light"] .trend line {
+  stroke: #d1dfec;
+}
+
+:root[data-theme="light"] .trend polyline {
+  stroke: #1769aa;
+}
+
+:root[data-theme="light"] .trend circle {
+  fill: #78aeda;
+}
+
+:root[data-theme="light"] .tolerance-band {
+  fill: rgb(45 126 191 / 14%);
+}
+
+:root[data-theme="light"] .line-dashboard {
+  --analysis-bg: #f4f8fc;
+  --analysis-card: #fff;
+  --analysis-line: #d5e1ee;
+  --analysis-text: #18324d;
+  --analysis-muted: #647b92;
+  --analysis-blue: #2878bf;
+  --analysis-red: #c83e54;
+  --analysis-amber: #d69b26;
+  color: var(--analysis-text);
+  background: linear-gradient(145deg, #f5f9fd, #edf5fc);
+  border-color: #d5e1ee;
+  box-shadow: 0 8px 24px rgb(36 76 112 / 8%);
+}
+
+:root[data-theme="light"] .analysis-heading {
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] .analysis-eyebrow {
+  color: #1769aa;
+}
+
+:root[data-theme="light"] .analysis-filters,
+:root[data-theme="light"] .analysis-card {
+  background: #fff;
+  border-color: #d5e1ee;
+  box-shadow: 0 5px 18px rgb(36 76 112 / 6%);
+}
+
+:root[data-theme="light"] .analysis-field label,
+:root[data-theme="light"] .analysis-legend,
+:root[data-theme="light"] .analysis-scope,
+:root[data-theme="light"] .analysis-chart-filters {
+  color: #526d87;
+}
+
+:root[data-theme="light"] .analysis-field input,
+:root[data-theme="light"] .analysis-field select {
+  color: #18324d;
+  background: #fff;
+  border-color: #bdcfe0;
+}
+
+:root[data-theme="light"] .analysis-field input:focus,
+:root[data-theme="light"] .analysis-field select:focus {
+  border-color: #287cc2;
+  box-shadow: 0 0 0 3px rgb(40 124 194 / 15%);
+}
+
+:root[data-theme="light"] .analysis-primary {
+  color: #fff;
+  background: #1769aa;
+  border-color: #1769aa;
+}
+
+:root[data-theme="light"] .analysis-primary:hover {
+  background: #10588f;
+}
+
+:root[data-theme="light"] .analysis-secondary {
+  color: #20577f;
+  background: #edf5fc;
+  border-color: #bdd2e6;
+}
+
+:root[data-theme="light"] .analysis-card:hover {
+  border-color: #a9c8e4;
+  box-shadow: 0 10px 22px rgb(36 76 112 / 10%);
+}
+
+:root[data-theme="light"] .analysis-kpis .analysis-card:before {
+  background: #458bc4;
+}
+
+:root[data-theme="light"] .analysis-kpis .analysis-card:nth-child(2):before {
+  background: #69a9e8;
+}
+
+:root[data-theme="light"] .analysis-kpis .analysis-card:nth-child(3):before {
+  background: #ec7065;
+}
+
+:root[data-theme="light"] .analysis-kpis .analysis-card:nth-child(4):before {
+  background: #e8bb5d;
+}
+
+:root[data-theme="light"] .analysis-kpis .analysis-card:nth-child(5):before {
+  background: #a58be0;
+}
+
+:root[data-theme="light"] .band-key {
+  background: #b9d5ef;
+}
+
+:root[data-theme="light"] .bar-approved {
+  background: #69a9e8;
+}
+
+:root[data-theme="light"] .bar-rejected {
+  background: #ec7065;
+}
+
+:root[data-theme="light"] .bar-no-recipe {
+  background: #e8bb5d;
+}
+
+:root[data-theme="light"] .chart-line {
+  stroke: #1d70c9;
+}
+
+:root[data-theme="light"] .analysis-empty {
+  color: #647b92;
+  border-color: #bdcfe0;
+  background: #f7fafe;
+}
+
+:root[data-theme="light"] .operator-highlights {
+  color: #526d87;
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] .operator-highlights span {
+  background: #f7fafe;
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] .operator-highlights strong {
+  color: #1769aa;
+}
+
+:root[data-theme="light"] #inspection-filters > .field > label,
+:root[data-theme="light"] #inspection-filters .input {
+  color: #526d87;
+}
+
+:root[data-theme="light"] #inspection-filters .input {
+  color: #18324d;
+  background: #fff;
+  border-color: #bdcfe0;
+}
+
+:root[data-theme="light"] #inspection-filters > .btn.alt {
+  color: #20577f;
+  background: #edf5fc;
+}
+
+:root[data-theme="light"] #inspection-history-table th,
+:root[data-theme="light"] #audit-history-table th {
+  color: #cbd9d0;
+  background: #192820;
+}
+
+:root[data-theme="light"] #inspection-history-table td,
+:root[data-theme="light"] #audit-history-table td,
+:root[data-theme="light"] #audit-history-table td:nth-child(6),
+:root[data-theme="light"] #audit-history-table td:nth-child(7) {
+  color: #e5eee8;
+  background: #111b16;
+  border-color: #2a3a30;
+}
+
+:root[data-theme="light"] #inspection-history-table tbody tr:nth-child(even),
+:root[data-theme="light"] #audit-history-table tbody tr:nth-child(even) {
+  background: #17231d;
+}
+
+:root[data-theme="light"] #inspection-history-table tbody tr:hover,
+:root[data-theme="light"] #audit-history-table tbody tr:hover {
+  background: #214332;
+}
+
+:root[data-theme="light"] .history-card .tablewrap,
+:root[data-theme="light"] .audit-card .tablewrap {
+  border-color: #2a4035;
+}
+
+:root[data-theme="light"] .chart-grid {
+  stroke: #d5e1ee;
+}
+
+:root[data-theme="light"] .chart-axis {
+  fill: #607b95;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  color: #dce9e0;
+  background: #17251d;
+  border: 1px solid #3b5946;
+  border-radius: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: #20372a;
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid #83b9e7;
+  outline-offset: 2px;
+}
+
+.theme-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+:root[data-theme="light"] .theme-toggle {
+  color: #18588e;
+  background: #edf5fc;
+  border-color: #b8d0e6;
+}
+
+:root[data-theme="light"] .theme-toggle:hover {
+  background: #dcecf9;
+}
+
+:root[data-theme="light"] .theme-toggle:focus-visible {
+  outline-color: #287cc2;
+}
+
+@media (max-width: 700px) {
+  .userchip {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .theme-toggle {
+    min-height: 30px;
+    padding: 4px 8px;
+  }
+}
+
+@media (max-width: 430px) {
+  .theme-toggle .theme-label {
+    display: none;
+  }
+}

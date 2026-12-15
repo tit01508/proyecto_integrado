@@ -4,10 +4,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    try {
+      if (localStorage.getItem('aza-theme') === 'light') {
+        document.documentElement.dataset.theme = 'light';
+      }
+    } catch (_) {}
+  </script>
   <title>{% block title %}Aceros AZA · Monitoreo{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'contenido/app.css' %}?v=20261211-3">
   <link rel="stylesheet" href="{% static 'contenido/forms.css' %}?v=20261214-1">
   {% block page_css %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'contenido/theme.css' %}?v=20261214-1">
 </head>
 <body>
 {% if request.path != '/login/' and request.path != '/recuperar/' and '/restablecer/' not in request.path %}
@@ -34,7 +42,7 @@
   <main class="main">
     <header class="topbar">
       <span class="crumb">Trefilado <span aria-hidden="true">/</span> {% block section %}Operación{% endblock %}</span>
-      <div class="userchip"><span class="user-avatar" aria-hidden="true">{{ request.usuario.nombre|slice:":1"|upper }}</span><span class="role-tag">{% if request.es_admin %}Administrador{% elif request.es_supervisor %}Supervisor{% else %}Operador{% endif %}</span><span>{{ request.usuario.nombre }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout" type="submit" style="border:0;background:none;cursor:pointer">Salir</button></form></div>
+      <div class="userchip"><span class="user-avatar" aria-hidden="true">{{ request.usuario.nombre|slice:":1"|upper }}</span><button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☀</span><span class="theme-label">Modo claro</span></button><span class="role-tag">{% if request.es_admin %}Administrador{% elif request.es_supervisor %}Supervisor{% else %}Operador{% endif %}</span><span>{{ request.usuario.nombre }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout" type="submit" style="border:0;background:none;cursor:pointer">Salir</button></form></div>
     </header>
     <div class="content">
       {% for message in messages %}<div class="notice {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>{% endfor %}
@@ -45,5 +53,28 @@
 {% else %}
   {% block public %}{% endblock %}
 {% endif %}
+<script>
+  (() => {
+    const button = document.getElementById('theme-toggle');
+    if (!button) return;
+    const label = button.querySelector('.theme-label');
+    const icon = button.querySelector('.theme-icon');
+    const syncButton = () => {
+      const light = document.documentElement.dataset.theme === 'light';
+      label.textContent = light ? 'Modo oscuro' : 'Modo claro';
+      icon.textContent = light ? '☾' : '☀';
+      button.setAttribute('aria-pressed', String(light));
+      button.setAttribute('aria-label', light ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+    };
+    syncButton();
+    button.addEventListener('click', () => {
+      const light = document.documentElement.dataset.theme !== 'light';
+      if (light) document.documentElement.dataset.theme = 'light';
+      else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem('aza-theme', light ? 'light' : 'dark'); } catch (_) {}
+      syncButton();
+    });
+  })();
+</script>
 </body>
 </html>
