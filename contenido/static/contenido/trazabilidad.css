@@ -1,0 +1,123 @@
+.trace-filter-card,
+.trace-lot-card,
+.trace-results-card,
+.trace-events-card {
+  margin-bottom: 14px;
+}
+
+.trace-filter-card {
+  padding: 22px;
+}
+
+#traceability-filter {
+  display: grid !important;
+  grid-template-columns: minmax(240px, 440px) auto;
+  align-items: end;
+  gap: 16px;
+  padding: 0;
+}
+
+#traceability-filter > .field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+}
+
+#traceability-filter > .field > label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+#traceability-filter .input,
+#traceability-filter > .btn {
+  min-height: 42px;
+}
+
+#traceability-filter > .btn {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.trace-lot-card p {
+  margin: 10px 0 0;
+}
+
+.trace-results-card,
+.trace-events-card {
+  padding: 18px;
+}
+
+.trace-results-card .tablewrap,
+.trace-events-card .tablewrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #2a4032;
+  border-radius: 10px;
+}
+
+#traceability-results-table {
+  width: 100%;
+  min-width: 1380px;
+  table-layout: fixed;
+}
+
+#traceability-results-table th:nth-child(1) { width: 155px; }
+#traceability-results-table th:nth-child(2) { width: 205px; }
+#traceability-results-table th:nth-child(3) { width: 160px; }
+#traceability-results-table th:nth-child(4) { width: 100px; }
+#traceability-results-table th:nth-child(5) { width: 130px; }
+#traceability-results-table th:nth-child(6) { width: 180px; }
+#traceability-results-table th:nth-child(7) { width: 320px; }
+#traceability-results-table th:nth-child(8) { width: 130px; }
+
+#traceability-results-table th,
+#traceability-results-table td {
+  padding: 11px 13px;
+  vertical-align: middle;
+}
+
+#traceability-results-table td {
+  white-space: nowrap;
+}
+
+#traceability-results-table .trace-observation {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.trace-image-button {
+  min-height: 34px;
+  padding: 6px 11px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+#traceability-events-table {
+  min-width: 760px;
+}
+
+#traceability-events-table th,
+#traceability-events-table td {
+  padding: 11px 13px;
+}
+
+@media (max-width: 720px) {
+  .trace-filter-card,
+  .trace-results-card,
+  .trace-events-card {
+    padding: 14px;
+  }
+
+  #traceability-filter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  #traceability-filter > .btn {
+    width: 100%;
+  }
+}

@@ -1,14 +1,39 @@
 {% extends 'contenido/base.html' %}
+{% load static %}
 {% block title %}Trazabilidad · Aceros AZA{% endblock %}
 {% block section %}Trazabilidad{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'contenido/trazabilidad.css' %}?v=20261214-1">{% endblock %}
 {% block content %}
 <div class="heading"><div><div class="eyebrow">Calidad · Seguimiento por lote</div><h1>Trazabilidad</h1><p class="sub">Consulta la receta, mediciones y eventos registrados durante la producción.</p></div></div>
-<section class="card trace-filter-card" style="margin-bottom:14px"><form method="get" class="filters" id="traceability-filter"><div class="field" style="min-width:260px"><label for="lote">Código de lote</label><input id="lote" class="input" name="lote" value="{{ codigo }}" placeholder="Ej. AZA-2026-001"></div><button class="btn" type="submit">Consultar lote</button></form></section>
+<section class="card trace-filter-card"><form method="get" class="filters" id="traceability-filter"><div class="field"><label for="lote">Código de lote</label><input id="lote" class="input" name="lote" value="{{ codigo }}" placeholder="Ej. AZA-2026-001"></div><button class="btn" type="submit">Consultar lote</button></form></section>
 {% if codigo %}
   {% if lote %}
-    <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><div class="eyebrow">Lote {{ lote.get_estado_display }}</div><h2>{{ lote.codigo }}</h2></div><span class="badge {{ lote.estado }}">{{ lote.get_estado_display }}</span></div><p>Receta asignada: <strong>{{ lote.receta.nombre|default:'Sin receta' }}</strong>{% if lote.receta %} · {{ lote.receta.material }} · {{ lote.receta.espesor }} mm · límites {{ lote.receta.limite_min }}°–{{ lote.receta.limite_max }}°{% endif %}</p><p class="small">Inicio {{ lote.inicio|date:'d/m/Y H:i' }} · {{ inspecciones|length }} inspecciones</p></section>
-    <section class="card" style="margin-bottom:14px"><div class="cardhead"><h2>Resultados del lote · orden cronológico</h2></div><div class="tablewrap"><table><thead><tr><th>Fecha y hora</th><th>Batch</th><th>Receta usada</th><th>Ángulo</th><th>Resultado</th><th>Operador de turno</th><th>Observación</th><th>Imagen</th></tr></thead><tbody>{% for i in inspecciones %}<tr><td>{{ i.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ i.batch|default:'—' }}</td><td>{{ i.receta.nombre|default:'Sin receta' }}</td><td>{{ i.angulo }}°</td><td><span class="badge {{ i.estado }}">{{ i.get_estado_display }}</span></td><td>{{ i.operador.nombre|default:'No registrado' }}</td><td>{{ i.observacion|default:'—' }}</td><td>{% if i.batch.numero|slice:":8" == "Trigger_" %}<a class="btn" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #378553;border-radius:6px;background:#237442;color:#fff;font-weight:600;white-space:nowrap" target="_blank" rel="noopener" href="{% url 'resultado_imagen' i.batch.numero %}">Ver imagen</a>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="8" class="empty">Aún no hay inspecciones para este lote.</td></tr>{% endfor %}</tbody></table></div></section>
-    <section class="card"><div class="cardhead"><h2>Eventos de trazabilidad</h2></div><div class="tablewrap"><table><thead><tr><th>Fecha y hora</th><th>Evento</th><th>Registrado por</th></tr></thead><tbody>{% for e in eventos %}<tr><td>{{ e.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ e.descripcion }}</td><td>{{ e.usuario.nombre|default:'Sistema de captura' }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">No se han registrado eventos para este lote.</td></tr>{% endfor %}</tbody></table></div></section>
+    <section class="card trace-lot-card">
+      <div class="cardhead"><div><div class="eyebrow">Estado del lote</div><h2>{{ lote.codigo }}</h2></div><span class="badge {{ lote.estado }}">{{ lote.get_estado_display }}</span></div>
+      <p>Receta asignada: <strong>{{ lote.receta.nombre|default:'Sin receta' }}</strong>{% if lote.receta %} · {{ lote.receta.material }} · {{ lote.receta.espesor }} mm · límites {{ lote.receta.limite_min }}°–{{ lote.receta.limite_max }}°{% endif %}</p>
+      <p class="small">Inicio {{ lote.inicio|date:'d/m/Y H:i' }} · {{ inspecciones|length }} inspecciones</p>
+    </section>
+    <section class="card history-card trace-results-card">
+      <div class="cardhead"><h2>Resultados del lote · orden cronológico</h2></div>
+      <div class="tablewrap"><table class="data-table" id="traceability-results-table">
+        <thead><tr><th>Fecha y hora</th><th>Batch</th><th>Receta usada</th><th>Ángulo</th><th>Resultado</th><th>Operador de turno</th><th>Observación</th><th>Imagen</th></tr></thead>
+        <tbody>{% for i in inspecciones %}
+          <tr>
+            <td>{{ i.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ i.batch|default:'—' }}</td><td>{{ i.receta.nombre|default:'Sin receta' }}</td>
+            <td>{{ i.angulo }}°</td><td><span class="badge {{ i.estado }}">{{ i.get_estado_display }}</span></td>
+            <td>{{ i.operador.nombre|default:'No registrado' }}</td><td class="trace-observation">{{ i.observacion|default:'—' }}</td>
+            <td>{% if i.batch.numero|slice:":8" == "Trigger_" %}<a class="btn table-action trace-image-button" target="_blank" rel="noopener" href="{% url 'resultado_imagen' i.batch.numero %}">Ver imagen</a>{% else %}—{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="8" class="empty">Aún no hay inspecciones para este lote.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+    <section class="card trace-events-card">
+      <div class="cardhead"><h2>Eventos de trazabilidad</h2></div>
+      <div class="tablewrap"><table class="data-table" id="traceability-events-table"><thead><tr><th>Fecha y hora</th><th>Evento</th><th>Registrado por</th></tr></thead><tbody>
+        {% for e in eventos %}<tr><td>{{ e.fecha_hora|date:'d/m/Y H:i:s' }}</td><td>{{ e.descripcion }}</td><td>{{ e.usuario.nombre|default:'Sistema de captura' }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">No se han registrado eventos para este lote.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
   {% else %}<div class="notice error">No se encontró el lote “{{ codigo }}”.</div>{% endif %}
 {% endif %}
 {% endblock %}
