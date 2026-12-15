@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import math
 import secrets
 from datetime import timedelta
 from functools import wraps
@@ -43,6 +44,10 @@ def login_view(request):
         ).first()
         ahora = timezone.now()
         bloqueado = usuario and usuario.bloqueado_hasta and usuario.bloqueado_hasta > ahora
+        mensaje_bloqueo = None
+        if bloqueado:
+            segundos_restantes = max(1, math.ceil((usuario.bloqueado_hasta - ahora).total_seconds()))
+            mensaje_bloqueo = f'La cuenta está bloqueada por intentos fallidos. Intenta nuevamente en {segundos_restantes} segundos.'
         if usuario and not bloqueado and usuario.check_password(form.cleaned_data['password']) and usuario.activo and usuario.perfil_id and not usuario.requiere_definir_password:
             usuario.intentos_fallidos = 0
             usuario.bloqueado_hasta = None
@@ -61,6 +66,7 @@ def login_view(request):
                 usuario.intentos_fallidos = 0
                 usuario.bloqueado_hasta = ahora + timedelta(seconds=duracion_bloqueo)
                 campos.append('bloqueado_hasta')
+                mensaje_bloqueo = f'Se alcanzó el máximo de {max_intentos} intentos. La cuenta está bloqueada por {duracion_bloqueo} segundos.'
             usuario.save(update_fields=campos)
         if usuario:
             from contenido.models import RegistroAuditoria
@@ -68,7 +74,7 @@ def login_view(request):
                 usuario=usuario, entidad='sesion', objeto_id=str(usuario.pk),
                 accion='inicio_fallido', valor_nuevo='Credenciales inválidas o cuenta temporalmente bloqueada.',
             )
-        error = 'Credenciales inválidas.'
+        error = mensaje_bloqueo or 'Credenciales inválidas.'
 
     return render(request, 'usuarios/login.html', {'form': form, 'error': error})
 
