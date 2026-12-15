@@ -1,0 +1,17 @@
+.brand-logo-wrap{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;background:#fff;border-radius:8px;padding:4px 7px;overflow:hidden}
+.brand-logo{display:block;width:100%;height:100%;object-fit:contain}
+.side .brand{justify-content:flex-start;padding-top:5px}
+.side .brand-logo-wrap{width:168px;height:82px}
+.brand-login{justify-content:center}
+.loginbox .brand-logo-wrap{width:188px;height:92px}
+.public-meta{position:fixed;right:18px;bottom:12px;color:#8da899;font-size:11px;text-align:right}
+.about-card{max-width:800px}
+.about-logo{display:block;width:min(280px,100%);height:140px;object-fit:contain;background:#fff;border-radius:10px;padding:8px;margin-bottom:22px}
+.about-details{display:grid;gap:0;margin:0}
+.about-details div{display:grid;grid-template-columns:190px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.about-details div:last-child{border-bottom:0}
+.about-details dt{font-weight:700;color:var(--muted)}
+.about-details dd{margin:0}
+@media(max-width:700px){.side .brand-logo-wrap{width:112px;height:54px}.side .brand{width:auto;padding:2px 5px 8px}.side .brand-logo{max-width:100%}.public-meta{position:static;padding:0 15px 14px;text-align:center}.about-details div{grid-template-columns:1fr;gap:4px}}
+.side-foot{font-size:10px}
+@media(max-width:700px){.side .side-foot{display:block;width:100%;margin-top:0;padding:6px 8px;border-top:0}}

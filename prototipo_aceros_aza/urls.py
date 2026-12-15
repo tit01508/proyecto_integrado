@@ -19,4 +19,6 @@ urlpatterns = [
     path('lotes/', views.lotes, name='lotes'), path('lotes/nuevo/', views.lote_nuevo, name='lote_nuevo'),
     path('lotes/<int:pk>/editar/', views.lote_editar, name='lote_editar'), path('lotes/<int:pk>/cerrar/', views.lote_cerrar, name='lote_cerrar'),
     path('usuarios/', views.usuarios, name='usuarios'), path('usuarios/nuevo/', views.usuario_nuevo, name='usuario_nuevo'), path('usuarios/<int:pk>/editar/', views.usuario_editar, name='usuario_editar'), path('usuarios/<int:pk>/estado/', views.usuario_toggle, name='usuario_toggle'),
+    path('usuarios/<int:pk>/desbloquear/', views.usuario_desbloquear, name='usuario_desbloquear'),
+    path('seguridad/', views.seguridad, name='seguridad'), path('acerca/', views.acerca, name='acerca'),
 ]

@@ -25,6 +25,39 @@ from .models import TokenRecuperacion, Usuario
 logger = logging.getLogger(__name__)
 
 
+def _limite_ip_login(request):
+    from contenido.models import ConfiguracionSeguridad
+
+    configuracion = ConfiguracionSeguridad.objects.filter(pk=1).first()
+    max_intentos = configuracion.max_intentos_ip if configuracion else 60
+    ventana = configuracion.ventana_ip_segundos if configuracion else 900
+    duracion_bloqueo = configuracion.bloqueo_ip_segundos if configuracion else 900
+    forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    ip = forwarded_for.split(',')[-1].strip() if forwarded_for else request.META.get('REMOTE_ADDR', 'desconocida')
+    digest_ip = hashlib.sha256(ip.encode('utf-8')).hexdigest()
+    clave_ventana = f'login:ip:intentos:{digest_ip}'
+    clave_bloqueo = f'login:ip:bloqueo:{digest_ip}'
+    ahora = timezone.now().timestamp()
+    bloqueado_hasta = cache.get(clave_bloqueo)
+    if bloqueado_hasta and bloqueado_hasta > ahora:
+        segundos = max(1, math.ceil(bloqueado_hasta - ahora))
+        return f'Demasiados intentos desde esta conexión. Espera {segundos} segundos antes de volver a intentarlo.'
+    if request.method == 'POST':
+        if cache.add(clave_ventana, 1, timeout=ventana):
+            intentos = 1
+        else:
+            try:
+                intentos = cache.incr(clave_ventana)
+            except ValueError:
+                cache.add(clave_ventana, 1, timeout=ventana)
+                intentos = 1
+        if intentos > max_intentos:
+            hasta = ahora + duracion_bloqueo
+            cache.set(clave_bloqueo, hasta, timeout=duracion_bloqueo)
+            return f'Demasiados intentos desde esta conexión. Espera {duracion_bloqueo} segundos antes de volver a intentarlo.'
+    return None
+
+
 def login_view(request):
     admin_id = request.session.get('admin_id')
     usuario_id = request.session.get('usuario_id')
@@ -38,6 +71,9 @@ def login_view(request):
 
     form = LoginForm(request.POST or None)
     error = None
+    error_ip = _limite_ip_login(request)
+    if error_ip:
+        return render(request, 'usuarios/login.html', {'form': form, 'error': error_ip})
     if request.method == 'POST' and form.is_valid():
         usuario = Usuario.objects.select_related('perfil').filter(
             email__iexact=form.cleaned_data['email']
@@ -52,6 +88,9 @@ def login_view(request):
             usuario.intentos_fallidos = 0
             usuario.bloqueado_hasta = None
             usuario.save(update_fields=['intentos_fallidos', 'bloqueado_hasta'])
+            forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
+            ip = forwarded_for.split(',')[-1].strip() if forwarded_for else request.META.get('REMOTE_ADDR', 'desconocida')
+            cache.delete('login:ip:intentos:' + hashlib.sha256(ip.encode('utf-8')).hexdigest())
             request.session.cycle_key()
             if usuario.es_admin:
                 request.session['admin_id'] = usuario.id
@@ -61,12 +100,43 @@ def login_view(request):
         if usuario and not bloqueado:
             usuario.intentos_fallidos += 1
             campos = ['intentos_fallidos']
-            max_intentos, duracion_bloqueo = (3, 20) if usuario.es_admin else (5, 15 * 60)
+            from contenido.models import ConfiguracionSeguridad
+            configuracion = ConfiguracionSeguridad.objects.filter(pk=1).first()
+            if configuracion is None:
+                max_intentos, duracion_bloqueo = 3, 20
+            elif usuario.es_admin:
+                max_intentos = configuracion.max_intentos_admin
+                duracion_bloqueo = configuracion.bloqueo_admin_segundos
+            else:
+                max_intentos = configuracion.max_intentos_usuarios
+                duracion_bloqueo = configuracion.bloqueo_usuarios_segundos
             if usuario.intentos_fallidos >= max_intentos:
                 usuario.intentos_fallidos = 0
                 usuario.bloqueado_hasta = ahora + timedelta(seconds=duracion_bloqueo)
                 campos.append('bloqueado_hasta')
                 mensaje_bloqueo = f'Se alcanzó el máximo de {max_intentos} intentos. La cuenta está bloqueada por {duracion_bloqueo} segundos.'
+                destinatario_alertas = settings.CORREOS_RECUPERACION.get('admin@aza.cl')
+                if destinatario_alertas:
+                    forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
+                    direccion_ip = forwarded_for.split(',')[-1].strip() if forwarded_for else request.META.get('REMOTE_ADDR', 'desconocida')
+                    try:
+                        send_mail(
+                            'Alerta de seguridad · Aceros AZA',
+                            (
+                                'Se bloqueó una cuenta por intentos fallidos de inicio de sesión.\n\n'
+                                f'Cuenta: {usuario.email}\n'
+                                f'Nombre: {usuario.nombre}\n'
+                                f'Fecha y hora: {timezone.localtime(ahora).strftime("%d/%m/%Y %H:%M:%S")}\n'
+                                f'Duración del bloqueo: {duracion_bloqueo} segundos\n'
+                                f'Dirección IP reportada: {direccion_ip}\n\n'
+                                'Si no reconoces estos intentos, revisa la seguridad de la cuenta.'
+                            ),
+                            settings.DEFAULT_FROM_EMAIL,
+                            [destinatario_alertas],
+                            fail_silently=False,
+                        )
+                    except Exception:
+                        logger.exception('No se pudo enviar el aviso por bloqueo de inicio de sesión para la cuenta %s', usuario.pk)
             usuario.save(update_fields=campos)
         if usuario:
             from contenido.models import RegistroAuditoria

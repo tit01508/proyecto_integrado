@@ -14,6 +14,7 @@
   <title>{% block title %}Aceros AZA · Monitoreo{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'contenido/app.css' %}?v=20261211-3">
   <link rel="stylesheet" href="{% static 'contenido/forms.css' %}?v=20261214-1">
+  <link rel="stylesheet" href="{% static 'contenido/branding.css' %}?v=20261214-1">
   {% block page_css %}{% endblock %}
   <link rel="stylesheet" href="{% static 'contenido/theme.css' %}?v=20261214-5">
 </head>
@@ -21,7 +22,7 @@
 {% if request.path != '/login/' and request.path != '/recuperar/' and '/restablecer/' not in request.path %}
 <div class="shell">
   <aside class="side" aria-label="Navegación principal">
-    <a href="{% url 'dashboard' %}" class="brand"><span class="brand-mark">A</span><span>Aceros AZA<small>Monitoreo y trazabilidad</small></span></a>
+    <a href="{% url 'dashboard' %}" class="brand"><span class="brand-logo-wrap"><img class="brand-logo" src="{% static 'contenido/logo-aza.png' %}" alt="Aceros AZA"></span></a>
     <div class="nav-label">Operación</div>
     <a class="nav {% if request.resolver_match.url_name == 'dashboard' %}on{% endif %}" href="{% url 'dashboard' %}"><span class="nav-icon">◉</span>Estado de línea</a>
     <a class="nav {% if request.resolver_match.url_name == 'historial' %}on{% endif %}" href="{% url 'historial' %}"><span class="nav-icon">▤</span>Inspecciones</a>
@@ -36,8 +37,14 @@
       <a class="nav {% if request.resolver_match.url_name == 'lotes' or request.resolver_match.url_name == 'lote_nuevo' or request.resolver_match.url_name == 'lote_editar' %}on{% endif %}" href="{% url 'lotes' %}"><span class="nav-icon">▦</span>Lotes</a>
       <a class="nav {% if request.resolver_match.url_name == 'usuarios' or request.resolver_match.url_name == 'usuario_nuevo' or request.resolver_match.url_name == 'usuario_editar' %}on{% endif %}" href="{% url 'usuarios' %}"><span class="nav-icon">♙</span>Usuarios</a>
       <a class="nav {% if request.resolver_match.url_name == 'auditoria' %}on{% endif %}" href="{% url 'auditoria' %}"><span class="nav-icon">◷</span>Auditoría</a>
+      <a class="nav {% if request.resolver_match.url_name == 'seguridad' %}on{% endif %}" href="{% url 'seguridad' %}"><span class="nav-icon">♧</span>Seguridad</a>
     {% endif %}
-    <div class="side-foot">Sistema de inspección<small>Prototipo académico · AZA</small></div>
+    {% if request.es_supervisor and not request.es_admin %}
+      <div class="nav-label">Supervisión</div>
+      <a class="nav {% if request.resolver_match.url_name == 'usuarios' %}on{% endif %}" href="{% url 'usuarios' %}"><span class="nav-icon">♙</span>Operadores</a>
+    {% endif %}
+    <a class="nav {% if request.resolver_match.url_name == 'acerca' %}on{% endif %}" href="{% url 'acerca' %}"><span class="nav-icon">ⓘ</span>Acerca de</a>
+    <div class="side-foot">Versión {{ app_version }}<small>{{ app_developed_by }}</small></div>
   </aside>
   <main class="main">
     <header class="topbar">
@@ -52,6 +59,7 @@
 </div>
 {% else %}
   {% block public %}{% endblock %}
+  <footer class="public-meta">Aceros AZA · Versión {{ app_version }} · {{ app_developed_by }}</footer>
 {% endif %}
 <script>
   (() => {

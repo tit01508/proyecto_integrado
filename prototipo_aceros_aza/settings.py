@@ -37,6 +37,8 @@ if _ENV_FILE.is_file():
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-local-only-change-before-deploy')
+APP_VERSION = os.environ.get('APP_VERSION', '1.0.0')
+APP_DEVELOPED_BY = 'Equipo de desarrollo · Proyecto Integrado'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', 'true').lower() == 'true'
@@ -90,6 +92,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'contenido.context_processors.app_info',
             ],
         },
     },

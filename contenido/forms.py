@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from uuid import uuid4
-from .models import Inspeccion, Lote, Receta
+from .models import ConfiguracionSeguridad, Inspeccion, Lote, Receta
 from .models import Perfil
 from .utils import prefijo_receta
 
@@ -123,6 +123,58 @@ class InspeccionEstadoForm(forms.Form):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'input'
+
+
+class ConfiguracionSeguridadForm(StyleForm):
+    class Meta:
+        model = ConfiguracionSeguridad
+        fields = ('max_intentos_admin', 'bloqueo_admin_segundos', 'max_intentos_usuarios', 'bloqueo_usuarios_segundos', 'max_intentos_ip', 'ventana_ip_segundos', 'bloqueo_ip_segundos')
+        labels = {
+            'max_intentos_admin': 'Intentos fallidos del administrador',
+            'bloqueo_admin_segundos': 'Bloqueo del administrador (segundos)',
+            'max_intentos_usuarios': 'Intentos fallidos de operadores y supervisores',
+            'bloqueo_usuarios_segundos': 'Bloqueo de operadores y supervisores (segundos)',
+            'max_intentos_ip': 'Solicitudes de inicio de sesión por IP',
+            'ventana_ip_segundos': 'Ventana de conteo por IP (segundos)',
+            'bloqueo_ip_segundos': 'Bloqueo temporal por IP (segundos)',
+        }
+        help_texts = {
+            'max_intentos_admin': 'Cantidad de intentos antes del bloqueo.',
+            'bloqueo_admin_segundos': 'Duración del bloqueo. Ejemplo: 20 segundos para una demostración.',
+            'max_intentos_usuarios': 'Cantidad de intentos antes del bloqueo.',
+            'bloqueo_usuarios_segundos': 'Duración del bloqueo en segundos.',
+            'max_intentos_ip': 'Límite adicional para frenar intentos automatizados. No requiere CAPTCHA.',
+            'ventana_ip_segundos': 'Período en que se cuentan las solicitudes.',
+            'bloqueo_ip_segundos': 'Duración del bloqueo de nuevas solicitudes desde esa dirección.',
+        }
+        widgets = {
+            'max_intentos_admin': forms.NumberInput(attrs={'min': 1, 'max': 20}),
+            'bloqueo_admin_segundos': forms.NumberInput(attrs={'min': 1, 'max': 86400}),
+            'max_intentos_usuarios': forms.NumberInput(attrs={'min': 1, 'max': 20}),
+            'bloqueo_usuarios_segundos': forms.NumberInput(attrs={'min': 1, 'max': 86400}),
+            'max_intentos_ip': forms.NumberInput(attrs={'min': 1, 'max': 500}),
+            'ventana_ip_segundos': forms.NumberInput(attrs={'min': 1, 'max': 86400}),
+            'bloqueo_ip_segundos': forms.NumberInput(attrs={'min': 1, 'max': 86400}),
+        }
+
+    def clean(self):
+        data = super().clean()
+        for field in ('max_intentos_admin', 'max_intentos_usuarios'):
+            value = data.get(field)
+            if value is not None and not 1 <= value <= 20:
+                self.add_error(field, 'El valor debe estar entre 1 y 20.')
+        for field in ('bloqueo_admin_segundos', 'bloqueo_usuarios_segundos'):
+            value = data.get(field)
+            if value is not None and not 1 <= value <= 86400:
+                self.add_error(field, 'El valor debe estar entre 1 segundo y 24 horas.')
+        value = data.get('max_intentos_ip')
+        if value is not None and not 1 <= value <= 500:
+            self.add_error('max_intentos_ip', 'El valor debe estar entre 1 y 500 solicitudes.')
+        for field in ('ventana_ip_segundos', 'bloqueo_ip_segundos'):
+            value = data.get(field)
+            if value is not None and not 1 <= value <= 86400:
+                self.add_error(field, 'El valor debe estar entre 1 segundo y 24 horas.')
+        return data
 
 class UsuarioForm(forms.Form):
     nombre = forms.CharField(label='Nombre', max_length=150, widget=forms.TextInput(attrs={'class':'input'}))

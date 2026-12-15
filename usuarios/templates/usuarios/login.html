@@ -1,9 +1,9 @@
-{% extends 'contenido/base.html' %}
+{% extends 'contenido/base.html' %}{% load static %}
 {% block title %}Iniciar sesión · Aceros AZA{% endblock %}
 {% block public %}
 <main class="login-page">
   <section class="loginbox">
-    <div class="brand"><span class="brand-mark">A</span><span>Aceros AZA<small>Monitoreo de trefilado</small></span></div>
+    <div class="brand brand-login"><span class="brand-logo-wrap"><img class="brand-logo" src="{% static 'contenido/logo-aza.png' %}" alt="Aceros AZA"></span></div>
     <div class="eyebrow">Acceso de planta</div>
     <h1>Iniciar sesión</h1>
     <p class="sub">Ingresa con tu cuenta del sistema.</p>

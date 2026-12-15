@@ -85,7 +85,8 @@ El comando `cargar_demo_aza` es idempotente: crea los roles, cuentas, receta, lo
 - El resultado se evalúa con la receta activa del lote; el campo `receta` recibido por API es informativo. El ángulo debe estar entre 0° y 360°.
 - Sin receta, la inspección queda marcada como “Sin receta”. Los límites usados se guardan junto a cada inspección para conservar el contexto histórico.
 - Operadores ven el estado de línea y el historial de su turno; supervisores consultan el dashboard, el historial completo con filtros, la trazabilidad y los reportes; administradores también gestionan usuarios, recetas y lotes y consultan la auditoría.
-- El acceso se bloquea durante 15 minutos tras cinco intentos fallidos. La recuperación de contraseña usa enlaces de un solo uso que vencen a los 30 minutos.
+- El administrador puede configurar desde **Administración → Seguridad** los intentos y duración del bloqueo por cuenta y los límites de solicitudes por IP. Valor inicial para todos los usuarios: 3 intentos y 20 segundos; IP, 60 solicitudes en 15 minutos y bloqueo de 15 minutos. El supervisor puede consultar las cuentas de operadores y desbloquearlas desde **Supervisión → Operadores**. La recuperación de contraseña usa enlaces de un solo uso que vencen a los 30 minutos.
+- La aplicación muestra su versión, autoría y datos generales en el pie de página y en **Acerca de**. La versión se configura con la variable APP_VERSION; el equipo se identifica como “Equipo de desarrollo · Proyecto Integrado”.
 - Los límites de receta se validan y no se permite mínimo mayor o igual al máximo.
 - La exportación de historial genera CSV con los mismos filtros recibidos.
 

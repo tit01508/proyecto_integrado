@@ -5,6 +5,26 @@ from django.db import models, transaction
 from django.utils import timezone
 
 
+class ConfiguracionSeguridad(models.Model):
+    """Parámetros administrables del límite de intentos de acceso."""
+    max_intentos_admin = models.PositiveSmallIntegerField(default=3)
+    bloqueo_admin_segundos = models.PositiveIntegerField(default=20)
+    max_intentos_usuarios = models.PositiveSmallIntegerField(default=3)
+    bloqueo_usuarios_segundos = models.PositiveIntegerField(default=20)
+    max_intentos_ip = models.PositiveSmallIntegerField(default=60)
+    ventana_ip_segundos = models.PositiveIntegerField(default=900)
+    bloqueo_ip_segundos = models.PositiveIntegerField(default=900)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'configuración de seguridad'
+        verbose_name_plural = 'configuración de seguridad'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+
 class Perfil(models.Model):
     nombre = models.CharField(max_length=60)
     slug = models.CharField(max_length=60, unique=True)

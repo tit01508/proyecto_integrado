@@ -18,8 +18,8 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
 from usuarios.models import Usuario
 from usuarios.views import admin_required, emitir_token_recuperacion, supervisor_required, usuario_required
-from .forms import InspeccionEstadoForm, InspeccionForm, LoteForm, RecetaForm, UsuarioForm
-from .models import Batch, Evento, Inspeccion, Lote, Receta, RegistroAuditoria
+from .forms import ConfiguracionSeguridadForm, InspeccionEstadoForm, InspeccionForm, LoteForm, RecetaForm, UsuarioForm
+from .models import Batch, ConfiguracionSeguridad, Evento, Inspeccion, Lote, Receta, RegistroAuditoria
 from .utils import auditoria, intervalo_turno, prefijo_receta, turno_actual
 
 def home(request):
@@ -504,9 +504,62 @@ def _form(request, form_class, title, back, instance=None):
         messages.success(request,'Cambios guardados correctamente.'); return redirect(back)
     return render(request,'contenido/formulario.html',{'form':form,'titulo':title,'volver':back})
 
-@admin_required
+@supervisor_required
 def usuarios(request):
-    return render(request,'contenido/admin_list.html',{'items':Usuario.objects.select_related('perfil').all(),'titulo':'Usuarios','crear':'usuario_nuevo','tipo':'usuarios'})
+    items = Usuario.objects.select_related('perfil').all()
+    if request.es_supervisor:
+        items = items.filter(perfil__slug='operador')
+    items = list(items)
+    ahora = timezone.now()
+    for item in items:
+        item.bloqueo_vigente = bool(item.bloqueado_hasta and item.bloqueado_hasta > ahora)
+    return render(request,'contenido/admin_list.html',{'items':items,'titulo':'Operadores' if request.es_supervisor else 'Usuarios','crear':'usuario_nuevo','tipo':'usuarios','solo_desbloqueo':request.es_supervisor})
+
+
+@supervisor_required
+@require_POST
+def usuario_desbloquear(request, pk):
+    user = get_object_or_404(Usuario.objects.select_related('perfil'), pk=pk)
+    if not user.perfil_id or user.perfil.slug != 'operador':
+        return HttpResponse('Solo se puede desbloquear una cuenta de operador.', status=403)
+    user.intentos_fallidos = 0
+    user.bloqueado_hasta = None
+    user.save(update_fields=['intentos_fallidos', 'bloqueado_hasta'])
+    RegistroAuditoria.objects.create(
+        usuario=request.usuario, entidad='usuario', objeto_id=str(user.pk),
+        accion='desbloqueo_supervisor', valor_anterior='Bloqueo o intentos fallidos',
+        valor_nuevo='Cuenta de operador habilitada',
+    )
+    messages.success(request, f'Cuenta de {user.nombre} habilitada para iniciar sesión.')
+    return redirect('usuarios')
+
+
+@admin_required
+def seguridad(request):
+    configuracion, _ = ConfiguracionSeguridad.objects.get_or_create(pk=1)
+    form = ConfiguracionSeguridadForm(request.POST or None, instance=configuracion)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        RegistroAuditoria.objects.create(
+            usuario=request.admin, entidad='seguridad', objeto_id='1',
+            accion='parametros_actualizados', valor_nuevo=(
+                f"Administrador: {configuracion.max_intentos_admin} intentos / {configuracion.bloqueo_admin_segundos}s; "
+                f"otros usuarios: {configuracion.max_intentos_usuarios} intentos / {configuracion.bloqueo_usuarios_segundos}s; "
+                f"IP: {configuracion.max_intentos_ip} solicitudes cada {configuracion.ventana_ip_segundos}s / "
+                f"bloqueo {configuracion.bloqueo_ip_segundos}s"
+            ),
+        )
+        messages.success(request, 'Parámetros de acceso actualizados.')
+        return redirect('seguridad')
+    return render(request, 'contenido/formulario.html', {
+        'form': form, 'titulo': 'Parámetros de seguridad', 'volver': 'dashboard',
+        'descripcion': 'Configura los intentos fallidos y el tiempo de bloqueo por tipo de cuenta.',
+    })
+
+
+@usuario_required
+def acerca(request):
+    return render(request, 'contenido/acerca.html')
 @admin_required
 def usuario_nuevo(request):
     form=UsuarioForm(request.POST or None)

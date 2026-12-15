@@ -1,9 +1,9 @@
-{% extends 'contenido/base.html' %}
+{% extends 'contenido/base.html' %}{% load static %}
 {% block title %}Acceso a la cuenta · Aceros AZA{% endblock %}
 {% block public %}
 <main class="login-page">
   <section class="loginbox">
-    <div class="brand"><span class="brand-mark">A</span><span>Aceros AZA<small>Monitoreo de trefilado</small></span></div>
+    <div class="brand brand-login"><span class="brand-logo-wrap"><img class="brand-logo" src="{% static 'contenido/logo-aza.png' %}" alt="Aceros AZA"></span></div>
     {% if modo == 'solicitar' %}
       <div class="eyebrow">Recuperación de cuenta</div><h1>Solicitar enlace</h1><p class="sub">Te enviaremos un enlace válido durante 30 minutos si el correo pertenece a una cuenta activa.</p>
       <form method="post" class="app-form" id="recovery-form">{% csrf_token %}<div class="field"><label for="id_email">Correo empresarial</label>{{ form.email }}{{ form.email.errors }}</div><button class="btn" type="submit">Enviar enlace</button></form>

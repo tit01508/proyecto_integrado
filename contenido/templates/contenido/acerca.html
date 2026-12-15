@@ -1,0 +1,16 @@
+{% extends 'contenido/base.html' %}
+{% load static %}
+{% block title %}Acerca de · Aceros AZA{% endblock %}
+{% block section %}Acerca de{% endblock %}
+{% block content %}
+<div class="heading"><div><div class="eyebrow">Información del sistema</div><h1>Acerca de</h1><p class="sub">Aplicación de monitoreo y trazabilidad de inspecciones de ángulo.</p></div></div>
+<section class="card about-card">
+  <img class="about-logo" src="{% static 'contenido/logo-aza.png' %}" alt="Logotipo de Aceros AZA">
+  <dl class="about-details">
+    <div><dt>Versión</dt><dd>{{ app_version }}</dd></div>
+    <div><dt>Desarrollado por</dt><dd>{{ app_developed_by }}</dd></div>
+    <div><dt>Propósito</dt><dd>Registrar y consultar el ángulo de salida, el estado de las inspecciones y su relación con recetas, lotes y turnos.</dd></div>
+    <div><dt>Estado</dt><dd>Prototipo académico. Los datos de demostración pueden ser simulados.</dd></div>
+  </dl>
+</section>
+{% endblock %}
