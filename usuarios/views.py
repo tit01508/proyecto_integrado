@@ -56,9 +56,10 @@ def login_view(request):
         if usuario and not bloqueado:
             usuario.intentos_fallidos += 1
             campos = ['intentos_fallidos']
-            if usuario.intentos_fallidos >= 5:
+            max_intentos, duracion_bloqueo = (3, 20) if usuario.es_admin else (5, 15 * 60)
+            if usuario.intentos_fallidos >= max_intentos:
                 usuario.intentos_fallidos = 0
-                usuario.bloqueado_hasta = ahora + timedelta(minutes=15)
+                usuario.bloqueado_hasta = ahora + timedelta(seconds=duracion_bloqueo)
                 campos.append('bloqueado_hasta')
             usuario.save(update_fields=campos)
         if usuario:
