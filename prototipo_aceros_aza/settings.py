@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'anymail',
     'contenido',
     'usuarios',
 ]
@@ -175,7 +176,7 @@ AZA_CAPTURE_TOKEN = os.environ.get('AZA_CAPTURE_TOKEN', 'demo-aza-api-token' if 
 
 # Destinos fijos: el correo introducido por el usuario nunca controla el destino.
 CORREOS_RECUPERACION = {
-    'admin@aza.cl': 'martin.sarmiento.molina08+admin@gmail.com',
+    'admin@aza.cl': 'martin.sarmiento.molina08@gmail.com',
     'supervisor@aza.cl': 'martin.sarmiento.molina08+supervisor@gmail.com',
     'operador@aza.cl': 'martin.sarmiento.molina08+operador@gmail.com',
     'demo.manana@aza.cl': 'martin.sarmiento.molina08+demo-manana@gmail.com',
@@ -216,19 +217,12 @@ SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-EMAIL_USER = os.environ.get('EMAIL_USER', '').strip()
-EMAIL_APP_PASSWORD = os.environ.get('EMAIL_APP_PASSWORD', '').replace(' ', '')
-if EMAIL_USER and EMAIL_APP_PASSWORD:
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST = 'smtp.gmail.com'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-    # Evita que una salida SMTP bloqueada en Render agote el tiempo del worker.
-    EMAIL_TIMEOUT = 10
-    EMAIL_HOST_USER = EMAIL_USER
-    EMAIL_HOST_PASSWORD = EMAIL_APP_PASSWORD
-    DEFAULT_FROM_EMAIL = EMAIL_USER
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
+if RESEND_API_KEY:
+    EMAIL_BACKEND = 'anymail.backends.resend.EmailBackend'
+    ANYMAIL = {'RESEND_API_KEY': os.environ['RESEND_API_KEY']}
+    DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM', 'onboarding@resend.dev')
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-    DEFAULT_FROM_EMAIL = EMAIL_USER or 'no-reply@aza.local'
+    DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM', 'no-reply@aza.local')
 
