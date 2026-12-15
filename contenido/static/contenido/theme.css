@@ -133,27 +133,27 @@
 
 :root[data-theme="light"] th,
 :root[data-theme="light"] .data-table th {
-  color: #cbd9d0;
-  background: #192820;
-  border-color: #2a4035;
+  color: #174a75;
+  background: #e8f2fb;
+  border-color: #c8d9e9;
 }
 
 :root[data-theme="light"] td,
 :root[data-theme="light"] .data-table td {
-  color: #e5eee8;
-  background: #111b16;
-  border-color: #2a3a30;
+  color: #29445f;
+  background: #fff;
+  border-color: #e0eaf3;
 }
 
-:root[data-theme="light"] tbody tr:nth-child(even) {
-  background: #17231d;
+:root[data-theme="light"] tbody tr:nth-child(even) td {
+  background: #f3f8fd;
 }
 
-:root[data-theme="light"] tbody tr:hover {
-  background: #214332;
+:root[data-theme="light"] tbody tr:hover td {
+  background: #e8f2fb;
 }
 
-:root[data-theme="light"] .history-card .tablewrap {
+:root[data-theme="light"] .tablewrap {
   border-color: #d5e1ee;
 }
 
@@ -374,32 +374,45 @@
 
 :root[data-theme="light"] #inspection-history-table th,
 :root[data-theme="light"] #audit-history-table th {
-  color: #cbd9d0;
-  background: #192820;
+  color: #174a75;
+  background: #e8f2fb;
+  border-color: #c8d9e9;
 }
 
 :root[data-theme="light"] #inspection-history-table td,
 :root[data-theme="light"] #audit-history-table td,
 :root[data-theme="light"] #audit-history-table td:nth-child(6),
 :root[data-theme="light"] #audit-history-table td:nth-child(7) {
-  color: #e5eee8;
-  background: #111b16;
-  border-color: #2a3a30;
+  color: #29445f;
+  background: #fff;
+  border-color: #e0eaf3;
 }
 
-:root[data-theme="light"] #inspection-history-table tbody tr:nth-child(even),
-:root[data-theme="light"] #audit-history-table tbody tr:nth-child(even) {
-  background: #17231d;
+:root[data-theme="light"] #inspection-history-table tbody tr:nth-child(even) td,
+:root[data-theme="light"] #audit-history-table tbody tr:nth-child(even) td {
+  background: #f3f8fd;
 }
 
-:root[data-theme="light"] #inspection-history-table tbody tr:hover,
-:root[data-theme="light"] #audit-history-table tbody tr:hover {
-  background: #214332;
+:root[data-theme="light"] #inspection-history-table tbody tr:hover td,
+:root[data-theme="light"] #audit-history-table tbody tr:hover td {
+  background: #e8f2fb;
 }
 
 :root[data-theme="light"] .history-card .tablewrap,
 :root[data-theme="light"] .audit-card .tablewrap {
-  border-color: #2a4035;
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] .tablewrap td form button.small {
+  color: #20577f !important;
+  background: #edf5fc !important;
+  border-color: #bdd2e6 !important;
+}
+
+:root[data-theme="light"] .tablewrap td form button.small:hover {
+  color: #104f89 !important;
+  background: #dcecf9 !important;
+  border-color: #8fb8da !important;
 }
 
 :root[data-theme="light"] .chart-grid {
@@ -470,4 +483,75 @@
   .theme-toggle .theme-label {
     display: none;
   }
+}
+
+:root[data-theme="light"] .content .formcard {
+  background: #fff;
+  border-color: #d5e1ee;
+  box-shadow: 0 8px 24px rgb(36 76 112 / 8%);
+}
+
+:root[data-theme="light"] #production-form > .field > label {
+  color: #315878;
+}
+
+:root[data-theme="light"] #production-form .input,
+:root[data-theme="light"] #production-form input:not([type="checkbox"]),
+:root[data-theme="light"] #production-form select,
+:root[data-theme="light"] #production-form textarea {
+  color: #18324d;
+  background: #fff;
+  border-color: #bdcfe0;
+}
+
+:root[data-theme="light"] #production-form .input:hover,
+:root[data-theme="light"] #production-form input:not([type="checkbox"]):hover,
+:root[data-theme="light"] #production-form select:hover,
+:root[data-theme="light"] #production-form textarea:hover {
+  border-color: #7fa9cf;
+}
+
+:root[data-theme="light"] #production-form .input:focus,
+:root[data-theme="light"] #production-form input:focus,
+:root[data-theme="light"] #production-form select:focus,
+:root[data-theme="light"] #production-form textarea:focus {
+  border-color: #287cc2;
+  box-shadow: 0 0 0 3px rgb(40 124 194 / 15%);
+}
+
+:root[data-theme="light"] #production-form .input:disabled,
+:root[data-theme="light"] #production-form input:disabled,
+:root[data-theme="light"] #production-form select:disabled,
+:root[data-theme="light"] #production-form textarea:disabled {
+  color: #526d87;
+  background: #edf4fb;
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] #production-form > .field-checkbox {
+  background: #f2f7fc;
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] #production-form > .field-checkbox > label,
+:root[data-theme="light"] #production-form .helptext {
+  color: #526d87;
+}
+
+:root[data-theme="light"] #production-form > .field-checkbox input[type="checkbox"] {
+  accent-color: #1d70c9;
+}
+
+:root[data-theme="light"] #production-form .form-actions {
+  border-color: #d5e1ee;
+}
+
+:root[data-theme="light"] .operator-current {
+  color: #526d87;
+  background: #edf5fc;
+  border-color: #c5d9eb;
+}
+
+:root[data-theme="light"] .operator-current strong {
+  color: #195b96;
 }
