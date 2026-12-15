@@ -556,6 +556,53 @@
   color: #195b96;
 }
 
+.login-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.loginbox {
+  width: min(440px, 100%);
+  margin: auto;
+  padding: clamp(24px, 5vw, 38px);
+  border-radius: 18px;
+}
+
+:root:not([data-theme="light"]) .login-page {
+  background: radial-gradient(ellipse at 50% 0, #153323, #080d0b 65%);
+}
+
+:root:not([data-theme="light"]) .loginbox {
+  color: #edf3ef;
+  background: linear-gradient(155deg, #17251c, #101a14);
+  border: 1px solid #38503f;
+  box-shadow: 0 28px 90px rgb(0 0 0 / 40%);
+}
+
+:root:not([data-theme="light"]) .loginbox h1 {
+  color: #edf3ef;
+}
+
+:root:not([data-theme="light"]) .loginbox .sub,
+:root:not([data-theme="light"]) .loginbox .small,
+:root:not([data-theme="light"]) .loginbox .helptext {
+  color: #9aaba2;
+}
+
+:root:not([data-theme="light"]) .loginbox #login-form > .btn,
+:root:not([data-theme="light"]) .loginbox #recovery-form > .btn {
+  color: #fff;
+  background: #237442;
+  border-color: #378553;
+}
+
+:root:not([data-theme="light"]) .loginbox #login-form > .btn:hover,
+:root:not([data-theme="light"]) .loginbox #recovery-form > .btn:hover {
+  background: #2d8d50;
+}
+
 :root[data-theme="light"] .login-page {
   display: grid;
   min-height: 100vh;
@@ -638,7 +685,7 @@
 }
 
 @media (max-width: 480px) {
-  :root[data-theme="light"] .login-page {
+  .login-page {
     padding: 14px;
   }
 }
