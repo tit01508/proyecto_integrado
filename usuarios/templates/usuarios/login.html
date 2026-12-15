@@ -1,5 +1,6 @@
 {% extends 'contenido/base.html' %}{% load static %}
 {% block title %}Iniciar sesión · Aceros AZA{% endblock %}
+{% block page_css %}{% if turnstile_required %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}{% endblock %}
 {% block public %}
 <main class="login-page">
   <section class="loginbox">
@@ -12,6 +13,7 @@
       {% csrf_token %}
       <div class="field"><label for="id_email">Correo empresarial</label>{{ form.email }}{{ form.email.errors }}</div>
       <div class="field"><label for="id_password">Contraseña</label>{{ form.password }}{{ form.password.errors }}<div class="helptext">La contraseña debe tener al menos 10 caracteres.</div></div>
+      {% if turnstile_required %}<div class="turnstile-wrap"><div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="auto"></div><div class="helptext">Completa la verificación para continuar.</div></div>{% endif %}
       <button class="btn" type="submit" style="width:100%;justify-content:center;margin-top:8px">Ingresar</button>
     </form>
     <p class="small" style="margin-top:14px"><a href="{% url 'recuperar' %}">¿Olvidaste o necesitas definir tu contraseña?</a></p>

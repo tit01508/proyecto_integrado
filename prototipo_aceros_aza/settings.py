@@ -39,6 +39,8 @@ if _ENV_FILE.is_file():
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-local-only-change-before-deploy')
 APP_VERSION = os.environ.get('APP_VERSION', '1.0.0')
 APP_DEVELOPED_BY = 'Equipo de desarrollo · Proyecto Integrado'
+TURNSTILE_SITE_KEY = os.environ.get('TURNSTILE_SITE_KEY', '').strip()
+TURNSTILE_SECRET_KEY = os.environ.get('TURNSTILE_SECRET_KEY', '').strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', 'true').lower() == 'true'

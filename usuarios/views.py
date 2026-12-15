@@ -1,9 +1,12 @@
 import hashlib
+import json
 import logging
 import math
 import secrets
 from datetime import timedelta
 from functools import wraps
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.contrib import messages
@@ -23,6 +26,28 @@ from .forms import LoginForm, RecuperarForm, RestablecerForm
 from .models import TokenRecuperacion, Usuario
 
 logger = logging.getLogger(__name__)
+
+
+def _verificar_turnstile(token, direccion_ip):
+    secret = getattr(settings, 'TURNSTILE_SECRET_KEY', '')
+    if not secret or not token:
+        return False
+    payload = {'secret': secret, 'response': token}
+    if direccion_ip:
+        payload['remoteip'] = direccion_ip
+    solicitud = Request(
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        data=urlencode(payload).encode('utf-8'),
+        headers={'Content-Type': 'application/x-www-form-urlencoded'},
+        method='POST',
+    )
+    try:
+        with urlopen(solicitud, timeout=5) as respuesta:
+            resultado = json.loads(respuesta.read().decode('utf-8'))
+        return resultado.get('success') is True
+    except Exception:
+        logger.exception('No se pudo validar el desafío de seguridad de Turnstile')
+        return False
 
 
 def _limite_ip_login(request):
@@ -71,10 +96,33 @@ def login_view(request):
 
     form = LoginForm(request.POST or None)
     error = None
+    turnstile_enabled = bool(
+        getattr(settings, 'TURNSTILE_SITE_KEY', '')
+        and getattr(settings, 'TURNSTILE_SECRET_KEY', '')
+    )
+    turnstile_required = turnstile_enabled and bool(
+        request.session.get('login_turnstile_required')
+    )
+
+    def render_login(error_message=None):
+        return render(request, 'usuarios/login.html', {
+            'form': form,
+            'error': error_message,
+            'turnstile_enabled': turnstile_enabled,
+            'turnstile_required': turnstile_required,
+            'turnstile_site_key': getattr(settings, 'TURNSTILE_SITE_KEY', ''),
+        })
+
     error_ip = _limite_ip_login(request)
     if error_ip:
-        return render(request, 'usuarios/login.html', {'form': form, 'error': error_ip})
+        return render_login(error_ip)
     if request.method == 'POST' and form.is_valid():
+        if turnstile_required:
+            forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
+            direccion_ip = forwarded_for.split(',')[-1].strip() if forwarded_for else request.META.get('REMOTE_ADDR', '')
+            token_turnstile = request.POST.get('cf-turnstile-response', '')
+            if not _verificar_turnstile(token_turnstile, direccion_ip):
+                return render_login('Completa la verificación de seguridad para continuar.')
         usuario = Usuario.objects.select_related('perfil').filter(
             email__iexact=form.cleaned_data['email']
         ).first()
@@ -91,6 +139,7 @@ def login_view(request):
             forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
             ip = forwarded_for.split(',')[-1].strip() if forwarded_for else request.META.get('REMOTE_ADDR', 'desconocida')
             cache.delete('login:ip:intentos:' + hashlib.sha256(ip.encode('utf-8')).hexdigest())
+            request.session.pop('login_turnstile_required', None)
             request.session.cycle_key()
             if usuario.es_admin:
                 request.session['admin_id'] = usuario.id
@@ -145,8 +194,11 @@ def login_view(request):
                 accion='inicio_fallido', valor_nuevo='Credenciales inválidas o cuenta temporalmente bloqueada.',
             )
         error = mensaje_bloqueo or 'Credenciales inválidas.'
+        if turnstile_enabled:
+            request.session['login_turnstile_required'] = True
+            turnstile_required = True
 
-    return render(request, 'usuarios/login.html', {'form': form, 'error': error})
+    return render_login(error)
 
 
 @require_POST

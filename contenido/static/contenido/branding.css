@@ -12,6 +12,7 @@
 .about-details div:last-child{border-bottom:0}
 .about-details dt{font-weight:700;color:var(--muted)}
 .about-details dd{margin:0}
+.turnstile-wrap{margin:12px 0;overflow-x:auto}
 @media(max-width:700px){.side .brand-logo-wrap{width:112px;height:54px}.side .brand{width:auto;padding:2px 5px 8px}.side .brand-logo{max-width:100%}.public-meta{position:static;padding:0 15px 14px;text-align:center}.about-details div{grid-template-columns:1fr;gap:4px}}
 .side-foot{font-size:10px}
 @media(max-width:700px){.side .side-foot{display:block;width:100%;margin-top:0;padding:6px 8px;border-top:0}}
